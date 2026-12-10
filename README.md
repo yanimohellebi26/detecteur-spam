@@ -2,10 +2,13 @@
 
 [![CI](https://github.com/yanimohellebi26/detecteur-spam/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/detecteur-spam/actions/workflows/ci.yml)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![Ouvrir dans Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb)
 
 Classification **spam / ham** de messages courts par machine learning (TF-IDF + régression logistique), exposée par un **bot Telegram** qui répond en temps réel.
 
 Le pipeline complet tient en quatre fichiers : nettoyage du texte, entraînement, détection avec seuil réglable, bot.
+
+**Démo sans rien installer :** le notebook [`demo.ipynb`](demo.ipynb) s'affiche sur GitHub avec les sorties d'une exécution réelle (données, métriques, courbes, choix du seuil, erreurs du modèle, essais sur des messages). Le badge Colab permet de l'exécuter et de tester ses propres messages.
 
 ## Résultats
 
@@ -126,6 +129,7 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces trois commandes sous
 ├── detection.py          # SpamDetector : chargement du modèle et prédiction
 ├── chatbot.py            # Bot Telegram (python-telegram-bot)
 ├── test_model.py         # Évaluation : métriques, figures, erreurs
+├── demo.ipynb            # Démo exécutable (Colab)
 ├── tests/                # Tests pytest
 ├── spam.csv              # SMS Spam Collection
 ├── confusion_matrix.png  # Matrice de confusion
