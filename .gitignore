@@ -15,3 +15,6 @@ venv/
 
 # Sorties régénérées par test_model.py
 erreurs_analyse.csv
+
+# Modèle sérialisé : régénéré depuis spam.csv au premier lancement (pas de poids versionnés)
+*.joblib

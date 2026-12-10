@@ -1,23 +1,29 @@
 # detection.py
+from pathlib import Path
+
 import joblib
-import re
-from nltk.corpus import stopwords
-from nltk.stem import SnowballStemmer
+
+from pretraitement import clean_text
+
+MODELE = Path(__file__).resolve().parent / "spam_model.joblib"
+
 
 class SpamDetector:
-    def __init__(self, model_path='spam_model.joblib'):
-        self.STEMMER = SnowballStemmer("english")
-        self.STOP_WORDS = set(stopwords.words("english"))
-        self.load_model(model_path)
-        
+    def __init__(self, model_path=MODELE):
+        self.load_model(Path(model_path))
+
     def clean_text(self, text):
-        """Identique à la méthode de nettoyage dans entrainement.py"""
-        text = re.sub(r"[^a-zA-Z]", " ", text.lower())
-        words = [self.STEMMER.stem(word) for word in text.split() if word not in self.STOP_WORDS]
-        return " ".join(words)
+        """Même nettoyage qu'à l'entraînement (module pretraitement)."""
+        return clean_text(text)
 
     def load_model(self, model_path):
-        """Chargement du modèle avec gestion d'erreur améliorée"""
+        """Charge le modèle ; l'entraîne et le sauvegarde d'abord s'il n'existe pas."""
+        if not model_path.exists():
+            from entrainnement import SpamTrainer
+
+            trainer = SpamTrainer()
+            trainer.train(verbose=False)
+            trainer.save_model(model_path)
         try:
             model_data = joblib.load(model_path)
             self.model = model_data['model']
@@ -27,34 +33,37 @@ class SpamDetector:
             raise ValueError(f"Erreur de chargement du modèle: {str(e)}")
 
     def predict(self, text, confidence_threshold=0.7):
-        """Prédiction avec seuil de confiance ajustable"""
+        """Prédiction avec seuil de décision ajustable sur la probabilité de spam"""
         try:
             # Nettoyage du texte identique à l'entraînement
             cleaned_text = self.clean_text(text)
-            
+
             # Vectorisation
             vector = self.vectorizer.transform([cleaned_text])
-            
+
             # Prédiction probabiliste
             probas = self.model.predict_proba(vector)[0]
-            spam_prob = probas[1]  # Probabilité pour la classe 'spam'
-            
+            spam_prob = float(probas[1])  # Probabilité pour la classe 'spam'
+
             # Décision avec seuil
             is_spam = spam_prob >= confidence_threshold
             label = self.classes[1 if is_spam else 0]
-            
+
             return {
                 'is_spam': is_spam,
                 'label': label,
-                'confidence': spam_prob,
+                # Confiance dans l'étiquette retenue (et non toujours P(spam))
+                'confidence': spam_prob if is_spam else 1 - spam_prob,
+                'spam_probability': spam_prob,
                 'original_text': text
             }
-            
+
         except Exception as e:
             return {
                 'error': str(e),
                 'input_text': text
             }
+
 
 # Exemple d'utilisation
 if __name__ == '__main__':
