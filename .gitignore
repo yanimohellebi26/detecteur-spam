@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Journaux et secrets
+*.log
+.env
+.env.*
+!.env.example
+
+# Sorties régénérées par test_model.py
+erreurs_analyse.csv
