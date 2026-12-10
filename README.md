@@ -1,27 +1,79 @@
-# Détecteur de Spam + Chatbot Telegram
+# Détecteur de spam + chatbot Telegram
 
 [![CI](https://github.com/yanimohellebi26/detecteur-spam/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/detecteur-spam/actions/workflows/ci.yml)
 
-Système de **détection de spam par machine learning** couplé à un **chatbot Telegram** pour classifier des messages en temps réel.
+Classification **spam / ham** de messages courts par machine learning (TF-IDF + régression logistique), exposée par un **bot Telegram** qui répond en temps réel.
 
-## Fonctionnalités
+Le pipeline complet tient en quatre fichiers : nettoyage du texte, entraînement, détection avec seuil réglable, bot.
 
-- Détection spam/ham avec modèle ML entraîné (`spam_model.joblib`)
-- Chatbot Telegram interactif pour tester le modèle
-- Visualisations : matrice de confusion, courbe ROC
+## Résultats
 
-## Structure
+Jeu de données : [SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) (Almeida et Gómez Hidalgo, 2011), 5 572 SMS en anglais dont 747 spams (13 %).
+Évaluation sur 20 % des messages (1 115), tirés de façon stratifiée avec la graine 42 ; le modèle n'a pas vu ces messages à l'entraînement.
 
+| Classe | Précision | Rappel | F1 | Effectif |
+|---|---|---|---|---|
+| ham | 0,989 | 0,993 | 0,991 | 966 |
+| spam | 0,952 | 0,926 | 0,939 | 149 |
+
+Exactitude 0,984 · **AUC ROC 0,985** · 18 messages mal classés sur 1 115 (7 faux positifs, 11 faux négatifs).
+
+| Matrice de confusion (seuil 0,5) | Courbe ROC |
+|---|---|
+| ![Matrice de confusion](confusion_matrix.png) | ![Courbe ROC](roc_curve.png) |
+
+Le bot ne déclare un message spam que si P(spam) ≥ 0,6 : on accepte de laisser passer un peu plus de spams pour moins souvent signaler à tort un message légitime.
+
+| Seuil | Précision spam | Rappel spam | F1 | Faux positifs | Faux négatifs |
+|---|---|---|---|---|---|
+| 0,5 | 0,952 | 0,926 | 0,939 | 7 | 11 |
+| **0,6 (bot)** | **0,979** | **0,919** | **0,948** | **3** | **12** |
+| 0,7 | 0,985 | 0,866 | 0,921 | 2 | 20 |
+
+Tous ces chiffres sont produits par `python test_model.py` (voir [Tests](#tests)).
+
+## Le bot
+
+Le bot répond à chaque message texte par un verdict et la confiance du modèle dans ce verdict. Réponses réelles du gestionnaire de messages (`chatbot.formater_reponse`) :
+
+```text
+> WINNER!! Claim your free prize now!!!
+
+🚨 ALERTE SPAM DÉTECTÉE!
+
+Confiance: 94%
+Type: SPAM
+
+Conseil: Ne cliquez sur aucun lien et ne répondez pas
 ```
-├── pretraitement.py         # Nettoyage du texte (partagé entraînement / détection)
-├── entrainnement.py         # Entraînement du modèle (scikit-learn)
-├── detection.py             # Module de détection spam
-├── chatbot.py               # Bot Telegram (python-telegram-bot)
-├── test_model.py            # Évaluation du modèle
-├── spam.csv                 # Dataset d'entraînement
-├── confusion_matrix.png     # Matrice de confusion
-└── roc_curve.png            # Courbe ROC-AUC
+
+```text
+> Hey, are we still meeting for lunch tomorrow at noon?
+
+✅ MESSAGE SÛR
+
+Confiance: 97%
+Type: Ham
 ```
+
+## Fonctionnement
+
+```text
+message ──► pretraitement.clean_text ──► TF-IDF ──► régression logistique ──► P(spam) ≥ seuil ?
+            minuscules, lettres seules,   unigrammes      class_weight="balanced"
+            mots vides NLTK, racinisation  et bigrammes,  (spams minoritaires)
+            Snowball                       3 000 traits
+```
+
+- `pretraitement.py` : un seul nettoyage, partagé par l'entraînement et le bot, pour que le modèle voie en production exactement ce qu'il a vu à l'entraînement.
+- `entrainnement.py` : vectorisation TF-IDF et régression logistique (scikit-learn), sauvegarde dans `spam_model.joblib`.
+- `detection.py` : `SpamDetector.predict(texte, confidence_threshold)` ; si `spam_model.joblib` n'existe pas, le modèle est entraîné puis sauvegardé (environ 1,5 s). Le modèle sérialisé n'est donc pas versionné.
+- `chatbot.py` : bot [python-telegram-bot](https://python-telegram-bot.org/) v21+, en polling.
+
+### Limites
+
+- Le modèle est entraîné sur des SMS **anglais** : un message en français est mal analysé (le nettoyage ne garde que les lettres a-z et les mots vides sont anglais). Par exemple, « Gagnez 1 million € maintenant! » est classé ham.
+- Le corpus a été publié en 2011 : les arnaques actuelles (faux colis, faux conseillers bancaires, liens raccourcis) y sont peu représentées.
 
 ## Installation
 
@@ -38,9 +90,18 @@ Les stopwords NLTK sont téléchargés au premier lancement.
 # Entraîner le modèle (sinon il est entraîné au premier lancement du bot)
 python entrainnement.py
 
-# Lancer le chatbot Telegram (jeton fourni par @BotFather)
+# Lancer le bot Telegram (jeton fourni par @BotFather)
 export TELEGRAM_BOT_TOKEN=...
 python chatbot.py
+```
+
+Le jeton peut aussi être placé dans un fichier `.env` (ignoré par git) sur le modèle de `.env.example`.
+
+```python
+from detection import SpamDetector
+
+SpamDetector().predict("URGENT! You have won a FREE prize, call now", confidence_threshold=0.6)
+# {'is_spam': True, 'label': 'spam', 'confidence': ..., 'spam_probability': ..., ...}
 ```
 
 ## Tests
@@ -54,8 +115,22 @@ python test_model.py  # évaluation complète
 
 La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces trois commandes sous Python 3.11 et 3.13.
 
-`test_model.py` réentraîne le modèle, l'évalue sur le jeu de test (20 %, stratifié, graine 42), affiche le rapport de classification, la matrice de confusion et l'AUC, régénère `confusion_matrix.png` et `roc_curve.png`, et écrit les messages mal classés dans `erreurs_analyse.csv`.
+`test_model.py` réentraîne le modèle, l'évalue sur le jeu de test, affiche le rapport de classification, la matrice de confusion, l'AUC et l'effet du seuil, régénère `confusion_matrix.png` et `roc_curve.png`, et écrit les messages mal classés dans `erreurs_analyse.csv`.
+
+## Structure
+
+```text
+├── pretraitement.py      # Nettoyage du texte (partagé entraînement / détection)
+├── entrainnement.py      # Entraînement du modèle (scikit-learn)
+├── detection.py          # SpamDetector : chargement du modèle et prédiction
+├── chatbot.py            # Bot Telegram (python-telegram-bot)
+├── test_model.py         # Évaluation : métriques, figures, erreurs
+├── tests/                # Tests pytest
+├── spam.csv              # SMS Spam Collection
+├── confusion_matrix.png  # Matrice de confusion
+└── roc_curve.png         # Courbe ROC
+```
 
 ## Technologies
 
-`Python` · `scikit-learn` · `Telegram Bot API` · NLP · Machine Learning
+`Python` · `scikit-learn` · `NLTK` · `pandas` · `Matplotlib` · `python-telegram-bot` · `pytest` · `GitHub Actions`

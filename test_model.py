@@ -8,7 +8,13 @@ matplotlib.use("Agg")  # génération des figures sans affichage (CI, serveur)
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 import seaborn as sns  # noqa: E402
-from sklearn.metrics import auc, classification_report, confusion_matrix, roc_curve  # noqa: E402
+from sklearn.metrics import (  # noqa: E402
+    auc,
+    classification_report,
+    confusion_matrix,
+    precision_recall_fscore_support,
+    roc_curve,
+)
 
 from entrainnement import SpamTrainer  # noqa: E402
 
@@ -58,6 +64,15 @@ def evaluer_modele():
     plt.legend(loc="lower right")
     plt.savefig(DOSSIER / 'roc_curve.png')
     print("✅ Courbe ROC sauvegardée dans roc_curve.png")
+
+    # Effet du seuil de décision (le bot Telegram utilise 0,6)
+    print("\n🎚️ Classe spam selon le seuil sur P(spam):")
+    print("seuil  précision  rappel  F1     faux positifs  faux négatifs")
+    for seuil in (0.5, 0.6, 0.7):
+        pred = (y_proba >= seuil).astype(int)
+        p, r, f, _ = precision_recall_fscore_support(y_test, pred, average="binary")
+        _, fp, fn, _ = confusion_matrix(y_test, pred).ravel()
+        print(f"{seuil:<6} {p:<10.3f} {r:<7.3f} {f:<6.3f} {fp:<14} {fn}")
 
     # Analyse des erreurs : on compare des étiquettes de même nature (ham/spam)
     test_data = trainer.load_data().iloc[y_test.index]
