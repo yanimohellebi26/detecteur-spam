@@ -1,6 +1,7 @@
 # Détecteur de spam + chatbot Telegram
 
 [![CI](https://github.com/yanimohellebi26/detecteur-spam/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/detecteur-spam/actions/workflows/ci.yml)
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
 Classification **spam / ham** de messages courts par machine learning (TF-IDF + régression logistique), exposée par un **bot Telegram** qui répond en temps réel.
 
@@ -134,3 +135,7 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces trois commandes sous
 ## Technologies
 
 `Python` · `scikit-learn` · `NLTK` · `pandas` · `Matplotlib` · `python-telegram-bot` · `pytest` · `GitHub Actions`
+
+## Licence
+
+Code sous licence [MIT](LICENSE). Le jeu de données `spam.csv` (SMS Spam Collection) reste sous la licence de ses auteurs : voir sa [page sur l'UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/228/sms+spam+collection).
