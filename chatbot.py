@@ -2,10 +2,11 @@ from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, CallbackContext
 from detection import SpamDetector
 import logging
+import os
 import signal
 import asyncio
+import sys
 
-TOKEN = '8045145813:AAG15jASsrSSYR6Y8RNSPM9_6D55x8gvApc'
 detector = SpamDetector()
 
 # Configuration du logging avancé
@@ -17,6 +18,8 @@ logging.basicConfig(
         logging.StreamHandler()
     ]
 )
+# httpx journalise chaque URL de l'API Telegram, jeton compris : on le limite aux avertissements
+logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 async def start(update: Update, context: CallbackContext):
@@ -84,6 +87,11 @@ async def arret_programme():
     exit(0)
 
 if __name__ == '__main__':
+    # Le jeton n'est jamais écrit dans le code : il vient de l'environnement
+    TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
+    if not TOKEN:
+        sys.exit("Variable d'environnement TELEGRAM_BOT_TOKEN manquante (voir .env.example).")
+
     # Initialisation de l'application
     application = Application.builder().token(TOKEN).build()
     
