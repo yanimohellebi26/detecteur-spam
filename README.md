@@ -1,5 +1,7 @@
 # Détecteur de Spam + Chatbot Telegram
 
+[![CI](https://github.com/yanimohellebi26/detecteur-spam/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/detecteur-spam/actions/workflows/ci.yml)
+
 Système de **détection de spam par machine learning** couplé à un **chatbot Telegram** pour classifier des messages en temps réel.
 
 ## Fonctionnalités
@@ -44,10 +46,15 @@ python chatbot.py
 ## Tests
 
 ```bash
-python test_model.py
+pip install -r requirements-dev.txt
+ruff check .          # lint
+pytest -q             # tests unitaires et garde-fous de performance
+python test_model.py  # évaluation complète
 ```
 
-Le script réentraîne le modèle, l'évalue sur le jeu de test (20 %, stratifié, graine 42), affiche le rapport de classification, la matrice de confusion et l'AUC, régénère `confusion_matrix.png` et `roc_curve.png`, et écrit les messages mal classés dans `erreurs_analyse.csv`.
+La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces trois commandes sous Python 3.11 et 3.13.
+
+`test_model.py` réentraîne le modèle, l'évalue sur le jeu de test (20 %, stratifié, graine 42), affiche le rapport de classification, la matrice de confusion et l'AUC, régénère `confusion_matrix.png` et `roc_curve.png`, et écrit les messages mal classés dans `erreurs_analyse.csv`.
 
 ## Technologies
 
