@@ -1,0 +1,10 @@
+# Modèle et évaluation
+scikit-learn>=1.5,<2
+pandas>=2.0
+joblib>=1.3
+nltk>=3.8
+matplotlib>=3.7
+seaborn>=0.13
+
+# Bot Telegram (API v20+ : Application.builder)
+python-telegram-bot>=21,<23

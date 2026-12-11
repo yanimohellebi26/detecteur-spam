@@ -1,0 +1,13 @@
+# Règles gitleaks du projet : règles par défaut + jeton de bot Telegram « nu ».
+# La règle par défaut exige le mot « telegram » près du jeton et ne voyait pas
+# celui qui était écrit en dur dans chatbot.py (`TOKEN = '...'`).
+# Usage : gitleaks detect --source . --config .gitleaks.toml --redact
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "telegram-bot-token-bare"
+description = "Jeton de bot Telegram (format <id>:AA...)"
+regex = '''[0-9]{8,10}:AA[0-9A-Za-z_-]{33}'''
+keywords = [":aa"]
