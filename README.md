@@ -36,7 +36,7 @@ Le bot ne déclare un message spam que si P(spam) ≥ 0,6 : on accepte de laisse
 | **0,6 (bot)** | **0,979** | **0,919** | **0,948** | **3** | **12** |
 | 0,7 | 0,985 | 0,866 | 0,921 | 2 | 20 |
 
-Tous ces chiffres sont produits par `python test_model.py` (voir [Tests](#tests)).
+Tous ces chiffres sont produits par `python test_model.py` (voir [Tests](#tests)), ici avec scikit-learn 1.9.1 (job Python 3.11 de la CI). Avec scikit-learn 1.10.0 (job Python 3.13), un message légitime de plus est classé spam : 8 faux positifs au seuil 0,5 et 4 au seuil 0,6, exactitude 0,983 ; l'AUC ROC (0,985) et les faux négatifs ne changent pas.
 
 ## Le bot
 
