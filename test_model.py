@@ -1,4 +1,5 @@
 # test_model.py — évaluation du modèle sur le jeu de test (20 %, stratifié, graine 42)
+import tempfile
 from pathlib import Path
 
 import matplotlib
@@ -10,12 +11,14 @@ import pandas as pd  # noqa: E402
 import seaborn as sns  # noqa: E402
 from sklearn.metrics import (  # noqa: E402
     auc,
+    average_precision_score,
     classification_report,
     confusion_matrix,
     precision_recall_fscore_support,
     roc_curve,
 )
 
+from detection import SEUIL_SPAM, SpamDetector  # noqa: E402
 from entrainnement import SpamTrainer  # noqa: E402
 
 DOSSIER = Path(__file__).resolve().parent
@@ -53,6 +56,7 @@ def evaluer_modele():
     fpr, tpr, _ = roc_curve(y_test, y_proba)
     roc_auc = auc(fpr, tpr)
     print(f"AUC ROC : {roc_auc:.4f}")
+    print(f"Aire précision-rappel : {average_precision_score(y_test, y_proba):.4f}")
 
     plt.figure(figsize=(8, 6))
     plt.plot(fpr, tpr, color='darkorange', lw=2,
@@ -65,8 +69,8 @@ def evaluer_modele():
     plt.savefig(DOSSIER / 'roc_curve.png')
     print("✅ Courbe ROC sauvegardée dans roc_curve.png")
 
-    # Effet du seuil de décision (le bot Telegram utilise 0,6)
-    print("\n🎚️ Classe spam selon le seuil sur P(spam):")
+    # Effet du seuil de décision (celui du bot vient de choisir_seuils.py, pas de ce tableau)
+    print(f"\n🎚️ Classe spam selon le seuil sur P(spam) (bot : {SEUIL_SPAM}):")
     print("seuil  précision  rappel  F1     faux positifs  faux négatifs")
     for seuil in (0.5, 0.6, 0.7):
         pred = (y_proba >= seuil).astype(int)
@@ -74,8 +78,18 @@ def evaluer_modele():
         _, fp, fn, _ = confusion_matrix(y_test, pred).ravel()
         print(f"{seuil:<6} {p:<10.3f} {r:<7.3f} {f:<6.3f} {fp:<14} {fn}")
 
+    # Verdicts tels que le bot les donne : seuil et couverture du vocabulaire
+    messages = trainer.load_data()["message"].loc[y_test.index]
+    with tempfile.TemporaryDirectory() as dossier:
+        chemin = Path(dossier) / "spam_model.joblib"
+        trainer.save_model(chemin)
+        detecteur = SpamDetector(chemin)
+        verdicts = messages.map(lambda message: detecteur.predict(message)["label"])
+    print("\n🤖 Verdicts du bot (lignes = réel):")
+    print(pd.crosstab(y_test.map({0: "ham", 1: "spam"}).rename("réel"), verdicts.rename("verdict")))
+
     # Analyse des erreurs : on compare des étiquettes de même nature (ham/spam)
-    test_data = trainer.load_data().iloc[y_test.index]
+    test_data = trainer.load_data().loc[y_test.index]
     test_data['prediction'] = pd.Series(y_pred, index=y_test.index).map({0: 'ham', 1: 'spam'})
     errors = test_data[test_data['label'] != test_data['prediction']]
 

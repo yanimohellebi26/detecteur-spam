@@ -24,6 +24,30 @@ STEMMER = SnowballStemmer("english")
 STOP_WORDS = charger_stopwords()
 
 
+# Liens complets, ou noms de domaine écrits sans http (bit.ly/x, example.com)
+LIEN = re.compile(
+    r"(?:https?://|www\.)[^ \t\r\n]+"
+    r"|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|co|uk|fr|ly|info|biz|io|mobi)\b(?:/[^ \t\r\n]*)?",
+    re.ASCII,
+)
+
+
+def mots_lisibles(text):
+    """Mots d'au moins deux lettres (a-z), liens exclus."""
+    return [mot for mot in re.sub(r"[^a-z]", " ", LIEN.sub(" ", text.lower())).split() if len(mot) > 1]
+
+
+def couverture(text, vocabulaire):
+    """Part des mots du message connus du modèle ; None s'il n'y a aucun mot à lire.
+
+    Un mot est connu s'il est un mot vide anglais ou si sa racine est dans le vocabulaire TF-IDF.
+    """
+    mots = mots_lisibles(text)
+    if not mots:
+        return None
+    return sum(mot in STOP_WORDS or STEMMER.stem(mot) in vocabulaire for mot in mots) / len(mots)
+
+
 def clean_text(text):
     """Minuscules, lettres seules, retrait des mots vides, racinisation (Snowball)."""
     text = re.sub(r"[^a-zA-Z]", " ", text.lower())

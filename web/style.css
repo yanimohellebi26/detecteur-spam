@@ -1,0 +1,100 @@
+:root {
+  color-scheme: light dark;
+  --fond: #f6f5f1;
+  --surface: #ffffff;
+  --texte: #1d1f21;
+  --discret: #5a5f63;
+  --trait: #cfcdc5;
+  --spam: 179 38 30;
+  --ham: 20 108 120;
+  --doute: #7a5b00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #17191b;
+    --surface: #212427;
+    --texte: #ecebe6;
+    --discret: #a9aeb2;
+    --trait: #42474b;
+    --spam: 255 138 128;
+    --ham: 110 205 216;
+    --doute: #e6c15a;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--texte);
+  font: 1.0625rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { max-width: 42rem; margin: 0 auto; padding: clamp(1.5rem, 6vw, 4rem) 1.25rem 3rem; }
+h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 .75rem; }
+h2 { font-size: 1.5rem; line-height: 1.25; margin: 0; }
+h3 { font-size: 1rem; margin: 1.75rem 0 .5rem; }
+p { margin: 0 0 .75rem; }
+header p, footer, #explication, .graduation, .legende { color: var(--discret); }
+header { margin-bottom: 1.75rem; }
+
+label { display: block; font-weight: 600; margin-bottom: .4rem; }
+textarea {
+  width: 100%;
+  padding: .85rem 1rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--discret);
+  border-radius: .5rem;
+  resize: vertical;
+}
+:focus-visible { outline: 3px solid rgb(var(--ham)); outline-offset: 2px; }
+
+.exemples { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+button {
+  min-height: 2.75rem;
+  padding: .4rem .9rem;
+  font: inherit;
+  font-size: .95rem;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--trait);
+  border-radius: .5rem;
+  cursor: pointer;
+}
+button:hover { border-color: var(--texte); }
+
+#resultat { margin-top: 2rem; padding-top: 1.75rem; border-top: 1px solid var(--trait); }
+#resultat[data-verdict="spam"] h2 { color: rgb(var(--spam)); }
+#resultat[data-verdict="ham"] h2 { color: rgb(var(--ham)); }
+#resultat[data-verdict="indéterminé"] h2 { color: var(--doute); }
+#explication { margin-top: .35rem; }
+
+.jauge { margin-top: 1.25rem; }
+.piste { position: relative; height: .75rem; background: var(--trait); border-radius: .375rem; }
+#niveau { position: absolute; inset: 0 auto 0 0; background: var(--texte); border-radius: inherit; }
+[data-verdict="spam"] #niveau { background: rgb(var(--spam)); }
+#repere { position: absolute; top: -.3rem; bottom: -.3rem; width: 2px; margin-left: -1px; background: var(--texte); }
+.graduation { position: relative; display: flex; justify-content: space-between; margin-top: .4rem; font-size: .875rem; }
+#libelle-seuil { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+.bulle {
+  padding: .9rem 1.1rem;
+  background: var(--surface);
+  border-radius: 1.1rem 1.1rem 1.1rem .25rem;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+mark { color: inherit; padding: .1em .2em; border-radius: .25em; }
+mark.spam { background: rgb(var(--spam) / var(--force, .35)); }
+mark.ham { background: rgb(var(--ham) / var(--force, .35)); }
+.inconnu { text-decoration: underline dotted 2px; text-underline-offset: .25em; }
+.legende { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; list-style: none; margin: 0 0 .75rem; padding: 0; font-size: .9rem; }
+
+.legende mark { color: var(--texte); }
+
+footer { margin-top: 2.5rem; border-top: 1px solid var(--trait); }
+footer h3 { color: var(--texte); }
+a { color: rgb(var(--ham)); text-underline-offset: .2em; }

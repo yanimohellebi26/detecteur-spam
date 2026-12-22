@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Détecteur de spam SMS : essayer le modèle</title>
+<meta name="description" content="Collez un SMS en anglais : le modèle s'exécute dans votre navigateur et montre les mots qui ont pesé.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 5h24v17H14l-7 6v-6H4z' fill='%23b3261e'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Ce SMS est-il un spam&nbsp;?</h1>
+    <p>Collez un message en anglais. Le modèle s'exécute dans votre navigateur : rien n'est envoyé à un serveur.</p>
+  </header>
+
+  <label for="message">Votre message</label>
+  <textarea id="message" rows="4" maxlength="2000" spellcheck="false" autocomplete="off">Congratulations! You have won a £500 shopping voucher. Text WIN to 80888 to claim your prize now</textarea>
+
+  <div class="exemples" role="group" aria-label="Exemples de messages">
+    <button type="button" data-message="Congratulations! You have won a £500 shopping voucher. Text WIN to 80888 to claim your prize now">Faux gain</button>
+    <button type="button" data-message="Hey, are we still meeting for lunch tomorrow at noon?">Déjeuner</button>
+    <button type="button" data-message="URGENT! Your account has been suspended. Call 0800 123 456 to verify your details">Arnaque manquée</button>
+    <button type="button" data-message="Votre compte bancaire est bloqué, cliquez sur ce lien pour confirmer votre identité">En français</button>
+    <button type="button" data-message="http://bit.ly/x">Lien seul</button>
+  </div>
+
+  <section id="resultat" aria-labelledby="verdict" hidden>
+    <div role="status">
+      <h2 id="verdict"></h2>
+      <p id="explication"></p>
+    </div>
+
+    <div class="jauge" aria-hidden="true">
+      <div class="piste"><span id="niveau"></span><i id="repere"></i></div>
+      <div class="graduation"><span>0&nbsp;%</span><span id="libelle-seuil"></span><span>100&nbsp;%</span></div>
+    </div>
+
+    <h3>Ce que le modèle a lu</h3>
+    <p id="annote" class="bulle"></p>
+    <ul class="legende">
+      <li><mark class="spam">vers spam</mark></li>
+      <li><mark class="ham">vers légitime</mark></li>
+      <li><span class="inconnu">mot inconnu</span></li>
+    </ul>
+    <p id="principaux"></p>
+  </section>
+  <p id="erreur" role="alert" hidden></p>
+
+  <footer>
+    <h3>À savoir</h3>
+    <p>Le modèle (TF-IDF et régression logistique) a appris sur des SMS anglais publiés en 2011. Sur du smishing anglais récent, il ne repère qu'environ un message sur dix : c'est une démonstration, pas une protection.</p>
+    <p><a href="https://github.com/yanimohellebi26/detecteur-spam">Code et mesures sur GitHub</a> · <a href="https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb">Notebook Colab</a></p>
+  </footer>
+</main>
+<script type="module" src="page.mjs"></script>
+</body>
+</html>
