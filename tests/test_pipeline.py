@@ -1,11 +1,11 @@
 import pytest
 from sklearn.metrics import f1_score, roc_auc_score
 
-from choisir_seuils import scores_seuils
+from choisir_seuils import PART_ECARTEE_MAX, parts_ecartees, scores_seuils
 from comparer_modeles import compter_indices
-from detection import SEUIL_SPAM, SpamDetector
+from detection import COUVERTURE_MIN, INDETERMINE, SEUIL_SPAM, SpamDetector
 from entrainnement import SpamTrainer, creer_pipeline
-from pretraitement import clean_text
+from pretraitement import clean_text, mots_lisibles
 
 
 def test_clean_text_minuscules_mots_vides_racinisation():
@@ -87,13 +87,47 @@ def test_confiance_porte_sur_l_etiquette_retenue(detecteur):
     assert prediction["confidence"] > 0.5
 
 
+@pytest.mark.parametrize("message", [
+    "😀🎉",
+    "http://bit.ly/x",
+    "bit.ly/3xYz",
+    "www.free-prize-winner.com/claim",  # les mots d'un lien ne sont pas lus
+    "12345",
+    "Votre compte bancaire est bloqué, cliquez sur ce lien pour confirmer votre identité",
+])
+def test_verdict_indetermine(detecteur, message):
+    from chatbot import formater_reponse
+
+    prediction = detecteur.predict(message)
+    assert prediction["label"] == INDETERMINE
+    assert prediction["is_spam"] is False
+    assert prediction["confidence"] is None
+    reponse = formater_reponse(prediction)
+    assert "INDÉTERMINÉ" in reponse
+    assert "SÛR" not in reponse and "PAS DE SIGNE" not in reponse
+
+
+def test_spam_avec_lien_reste_un_spam(detecteur):
+    assert detecteur.predict("WINNER!! Claim your free prize now http://bit.ly/x")["label"] == "spam"
+
+
+def test_mots_lisibles_sans_les_liens():
+    assert mots_lisibles("See http://a.com/b?c=d and bit.ly/x, I am ok. Later") == ["see", "and", "am", "ok", "later"]
+
+
+def test_couverture_minimale_mesuree_sur_l_entrainement():
+    legitimes_ecartes, _ = parts_ecartees()[COUVERTURE_MIN]
+    assert legitimes_ecartes <= PART_ECARTEE_MAX
+
+
 def test_reponse_du_bot():
     from chatbot import formater_reponse
 
     spam = formater_reponse({"is_spam": True, "label": "spam", "confidence": 0.94})
     assert "ALERTE SPAM" in spam and "94%" in spam
-    sur = formater_reponse({"is_spam": False, "label": "ham", "confidence": 0.97})
-    assert "MESSAGE SÛR" in sur and "97%" in sur
+    legitime = formater_reponse({"is_spam": False, "label": "ham", "spam_probability": 0.03})
+    assert "PAS DE SIGNE DE SPAM DÉTECTÉ" in legitime and "3%" in legitime
+    assert "SÛR" not in legitime
 
 
 @pytest.mark.parametrize("message, attendu", [

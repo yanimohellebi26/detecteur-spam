@@ -36,7 +36,7 @@ Le bot ne déclare un message spam que si P(spam) ≥ 0,7 : on accepte de laisse
 | 0,6 | 0,908 | 0,853 | 0,880 | 10 | 17 |
 | **0,7 (bot)** | **0,959** | **0,810** | **0,879** | **4** | **22** |
 
-Tous ces chiffres sont produits par `python test_model.py` (voir [Tests](#tests)), ici avec scikit-learn 1.10.0.
+Tous ces chiffres sont produits par `python test_model.py` (voir [Tests](#tests)), et sont identiques avec scikit-learn 1.9.1 et 1.10.0 (les deux jobs de la CI).
 
 ### Face à des références simples
 
@@ -66,7 +66,7 @@ Une fois ces trois points corrigés, le F1 spam au seuil 0,5 passe de 0,939 à 0
 
 ## Le bot
 
-Le bot répond à chaque message texte par un verdict et la confiance du modèle dans ce verdict. Réponses réelles du gestionnaire de messages (`chatbot.formater_reponse`) :
+Le bot répond à chaque message texte par l'un de ces trois verdicts. Réponses réelles du gestionnaire de messages (`chatbot.formater_reponse`) :
 
 ```text
 > WINNER!! Claim your free prize now!!!
@@ -82,16 +82,43 @@ Conseil: Ne cliquez sur aucun lien et ne répondez pas
 ```text
 > Hey, are we still meeting for lunch tomorrow at noon?
 
-✅ MESSAGE SÛR
+✅ PAS DE SIGNE DE SPAM DÉTECTÉ
 
-Confiance: 97%
-Type: Ham
+Probabilité de spam estimée: 3%
+
+Ce n'est pas une garantie: les arnaques récentes peuvent échapper au modèle
 ```
+
+```text
+> Votre compte bancaire est bloqué, cliquez sur ce lien pour confirmer votre identité
+
+❔ INDÉTERMINÉ
+
+Raison: 8% des mots seulement sont connus du modèle, entraîné en anglais
+
+Conseil: Vérifiez l'expéditeur avant de cliquer ou de répondre
+```
+
+### Quand le bot ne se prononce pas
+
+Un modèle à sac de mots donne une probabilité même quand il ne reconnaît rien : deux émojis obtiennent P(spam) = 0,16, et passaient donc pour un « message sûr ». Le verdict est maintenant « indéterminé » dans deux cas :
+
+- le message n'a aucun mot à lire : émojis, chiffres ou lien seul ;
+- le modèle ne voit pas de spam, mais connaît **moins de la moitié des mots** (liens exclus ; un mot est connu s'il est un mot vide anglais ou si sa racine est dans le vocabulaire).
+
+Cette limite de 0,5 est la plus haute qui laisse sans réponse au plus 2 % des SMS légitimes, mesurés en validation croisée sur l'entraînement avec le vocabulaire des autres plis (`python choisir_seuils.py`) : elle en écarte 1,5 %. Sur le jeu de test, le bot répond ainsi :
+
+| Réel | Pas de signe de spam | Indéterminé | Spam |
+|---|---|---|---|
+| ham (896) | 880 | 12 (1,3 %) | 4 |
+| spam (116) | 21 | 1 | 94 |
+
+La règle repère surtout les messages dans une autre langue. Elle ne détecte pas une arnaque rédigée en anglais courant : 21 spams sur 116 reçoivent encore « pas de signe de spam ».
 
 ## Fonctionnement
 
 ```text
-message ──► pretraitement.clean_text ──► TF-IDF ──► régression logistique ──► P(spam) ≥ seuil ?
+message ──► pretraitement.clean_text ──► TF-IDF ──► régression logistique ──► P(spam) ≥ 0,7 ? assez de mots connus ?
             minuscules, lettres seules,   unigrammes      class_weight="balanced"
             mots vides NLTK, racinisation  et bigrammes,  (spams minoritaires)
             Snowball                       3 000 traits
@@ -99,14 +126,14 @@ message ──► pretraitement.clean_text ──► TF-IDF ──► régressio
 
 - `pretraitement.py` : un seul nettoyage, partagé par l'entraînement et le bot, pour que le modèle voie en production exactement ce qu'il a vu à l'entraînement.
 - `entrainnement.py` : retrait des doublons, séparation, puis pipeline scikit-learn TF-IDF + régression logistique ; sauvegarde dans `spam_model.joblib`.
-- `choisir_seuils.py` : choix du seuil du bot par validation croisée, sans lire le jeu de test.
+- `choisir_seuils.py` : choix du seuil et de la couverture minimale du bot par validation croisée, sans lire le jeu de test.
 - `detection.py` : `SpamDetector.predict(texte, confidence_threshold)` ; si `spam_model.joblib` n'existe pas, le modèle est entraîné puis sauvegardé (quelques secondes). Le modèle sérialisé n'est donc pas versionné.
 - `chatbot.py` : bot [python-telegram-bot](https://python-telegram-bot.org/) v21+, en polling.
 
 ### Limites
 
-- Le modèle est entraîné sur des SMS **anglais** : un message en français est mal analysé (le nettoyage ne garde que les lettres a-z et les mots vides sont anglais). Par exemple, « Gagnez 1 million € maintenant! » est classé ham.
-- Le corpus a été publié en 2011 : les arnaques actuelles (faux colis, faux conseillers bancaires, liens raccourcis) y sont peu représentées.
+- Le modèle est entraîné sur des SMS **anglais** : il ne sait pas juger un message en français. « Gagnez 1 million € maintenant ! » reçoit le verdict « indéterminé ».
+- Le corpus a été publié en 2011 : les arnaques actuelles (faux colis, faux conseillers bancaires, liens raccourcis) y sont peu représentées. « URGENT! Your account has been suspended. Call 0800 123 456 to verify your details » obtient 0,66, sous le seuil : le bot n'y voit pas de signe de spam.
 
 ## Installation
 
@@ -134,7 +161,8 @@ Le jeton peut aussi être placé dans un fichier `.env` (ignoré par git) sur le
 from detection import SpamDetector
 
 SpamDetector().predict("URGENT! You have won a FREE prize, call now")
-# {'is_spam': True, 'label': 'spam', 'confidence': ..., 'spam_probability': ..., ...}
+# {'is_spam': True, 'label': 'spam', 'confidence': ..., 'spam_probability': ..., 'coverage': ..., ...}
+# label vaut 'spam', 'ham' ou 'indéterminé' ; ne pas lire is_spam=False comme « message sûr »
 ```
 
 ## Tests
@@ -144,7 +172,7 @@ pip install -r requirements-dev.txt
 ruff check .          # lint
 pytest -q             # tests unitaires et garde-fous de performance
 python test_model.py  # évaluation complète
-python choisir_seuils.py  # choix du seuil (entraînement seul)
+python choisir_seuils.py  # réglages du bot (entraînement seul)
 python comparer_modeles.py  # comparaison à des références simples
 ```
 
@@ -157,7 +185,7 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes sous Pytho
 ```text
 ├── pretraitement.py      # Nettoyage du texte (partagé entraînement / détection)
 ├── entrainnement.py      # Entraînement du modèle (scikit-learn)
-├── choisir_seuils.py    # Choix du seuil du bot (validation croisée)
+├── choisir_seuils.py    # Choix du seuil et de la couverture du bot
 ├── detection.py          # SpamDetector : chargement du modèle et prédiction
 ├── chatbot.py            # Bot Telegram (python-telegram-bot)
 ├── test_model.py         # Évaluation : métriques, figures, erreurs

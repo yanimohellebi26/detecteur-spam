@@ -2,7 +2,7 @@
 
 ## Description
 
-An intelligent spam detection system that combines machine learning with a live Telegram bot interface. Users can send any message to the bot and receive an instant classification — spam or legitimate — backed by a logistic regression model trained on a labelled SMS dataset.
+An intelligent spam detection system that combines machine learning with a live Telegram bot interface. Users can send any message to the bot and receive an instant verdict — spam, no sign of spam, or undetermined — backed by a logistic regression model trained on a labelled SMS dataset.
 
 ## What it brings
 
@@ -10,7 +10,7 @@ Spam filtering is one of the most practical and ubiquitous applications of NLP. 
 
 ## How it works
 
-Messages are cleaned (lowercasing, stopword removal, Snowball stemming) and converted into TF-IDF features (unigrams and bigrams). Duplicate messages are removed first, then a class-balanced logistic regression is trained and evaluated on a stratified 20 % hold-out split: spam F1 0.868, ROC AUC 0.984 (reproducible with `python test_model.py`). The Telegram bot loads the serialised model at startup (training it first if it is missing) and classifies each incoming message with a 0.7 decision threshold, chosen by cross-validation on the training split.
+Messages are cleaned (lowercasing, stopword removal, Snowball stemming) and converted into TF-IDF features (unigrams and bigrams). Duplicate messages are removed first, then a class-balanced logistic regression is trained and evaluated on a stratified 20 % hold-out split: spam F1 0.868, ROC AUC 0.984 (reproducible with `python test_model.py`). The Telegram bot loads the serialised model at startup (training it first if it is missing) and classifies each incoming message with a 0.7 decision threshold, chosen by cross-validation on the training split. When too few words are known to the model (another language, a bare link, emojis), it answers "undetermined" instead of calling the message safe.
 
 ## Status
 

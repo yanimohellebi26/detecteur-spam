@@ -1,4 +1,5 @@
 # test_model.py — évaluation du modèle sur le jeu de test (20 %, stratifié, graine 42)
+import tempfile
 from pathlib import Path
 
 import matplotlib
@@ -17,7 +18,7 @@ from sklearn.metrics import (  # noqa: E402
     roc_curve,
 )
 
-from detection import SEUIL_SPAM  # noqa: E402
+from detection import SEUIL_SPAM, SpamDetector  # noqa: E402
 from entrainnement import SpamTrainer  # noqa: E402
 
 DOSSIER = Path(__file__).resolve().parent
@@ -76,6 +77,16 @@ def evaluer_modele():
         p, r, f, _ = precision_recall_fscore_support(y_test, pred, average="binary")
         _, fp, fn, _ = confusion_matrix(y_test, pred).ravel()
         print(f"{seuil:<6} {p:<10.3f} {r:<7.3f} {f:<6.3f} {fp:<14} {fn}")
+
+    # Verdicts tels que le bot les donne : seuil et couverture du vocabulaire
+    messages = trainer.load_data()["message"].loc[y_test.index]
+    with tempfile.TemporaryDirectory() as dossier:
+        chemin = Path(dossier) / "spam_model.joblib"
+        trainer.save_model(chemin)
+        detecteur = SpamDetector(chemin)
+        verdicts = messages.map(lambda message: detecteur.predict(message)["label"])
+    print("\n🤖 Verdicts du bot (lignes = réel):")
+    print(pd.crosstab(y_test.map({0: "ham", 1: "spam"}).rename("réel"), verdicts.rename("verdict")))
 
     # Analyse des erreurs : on compare des étiquettes de même nature (ham/spam)
     test_data = trainer.load_data().loc[y_test.index]

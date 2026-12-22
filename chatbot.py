@@ -5,7 +5,7 @@ import sys
 from telegram import Update
 from telegram.ext import Application, CallbackContext, CommandHandler, MessageHandler, filters
 
-from detection import SpamDetector
+from detection import INDETERMINE, SpamDetector
 
 detector = SpamDetector()
 logger = logging.getLogger(__name__)
@@ -34,10 +34,20 @@ def formater_reponse(prediction):
             f"Type: {prediction['label'].upper()}\n\n"
             "<i>Conseil: Ne cliquez sur aucun lien et ne répondez pas</i>"
         )
+    if prediction['label'] == INDETERMINE:
+        if prediction['coverage'] is None:
+            raison = "aucun mot à analyser (lien, chiffres ou émojis seuls)"
+        else:
+            raison = f"{prediction['coverage']:.0%} des mots seulement sont connus du modèle, entraîné en anglais"
+        return (
+            "❔ <b>INDÉTERMINÉ</b>\n\n"
+            f"Raison: {raison}\n\n"
+            "<i>Conseil: Vérifiez l'expéditeur avant de cliquer ou de répondre</i>"
+        )
     return (
-        f"✅ <b>MESSAGE SÛR</b>\n\n"
-        f"Confiance: {prediction['confidence']:.0%}\n"
-        f"Type: {prediction['label'].capitalize()}"
+        "✅ <b>PAS DE SIGNE DE SPAM DÉTECTÉ</b>\n\n"
+        f"Probabilité de spam estimée: {prediction['spam_probability']:.0%}\n\n"
+        "<i>Ce n'est pas une garantie: les arnaques récentes peuvent échapper au modèle</i>"
     )
 
 
