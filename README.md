@@ -4,13 +4,12 @@
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![Ouvrir dans Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb)
 
-**Démo :** <https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb>
+**Démo :** <https://detecteur-spam.vercel.app>
 
-Classification **spam / ham** de messages courts par machine learning (TF-IDF + régression logistique), exposée par un **bot Telegram** qui répond en temps réel.
+Classification **spam / ham** de messages courts par machine learning (TF-IDF + régression logistique), exposée par un **bot Telegram** et par une page web où le modèle s'exécute dans le navigateur.
 
-Le pipeline complet tient en quatre fichiers : nettoyage du texte, entraînement, détection avec seuil réglable, bot.
-
-**Démo sans rien installer :** le notebook [`demo.ipynb`](demo.ipynb) s'affiche sur GitHub avec les sorties d'une exécution réelle (données, métriques, courbes, choix du seuil, erreurs du modèle, essais sur des messages). Ouvert dans Colab (lien ci-dessus), il s'exécute sans clé ni jeton et permet de tester ses propres messages.
+- **Essayer sans compte :** la [page de démo](https://detecteur-spam.vercel.app) classe le SMS que vous collez et montre les mots qui ont pesé. Rien n'est envoyé à un serveur.
+- **Voir l'analyse :** le notebook [`demo.ipynb`](demo.ipynb) s'affiche sur GitHub avec les sorties d'une exécution réelle (données, métriques, courbes, choix du seuil, erreurs du modèle). Il s'exécute aussi [dans Colab](https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb), avec un compte Google.
 
 ## Résultats
 
@@ -154,6 +153,8 @@ message ──► pretraitement.clean_text ──► TF-IDF ──► régressio
 - `detection.py` : `SpamDetector.predict(texte, confidence_threshold)` ; si `spam_model.joblib` n'existe pas, le modèle est entraîné puis sauvegardé (quelques secondes). Le modèle sérialisé n'est donc pas versionné.
 - `chatbot.py` : bot [python-telegram-bot](https://python-telegram-bot.org/) v21+, en polling.
 
+- `web/` : la page de démo. `exporter_web.py` écrit le vocabulaire, les IDF et les coefficients dans `web/modele.json` ; `web/detecteur.mjs` refait en JavaScript le nettoyage, la racinisation de NLTK, le TF-IDF et les règles du bot. `tests/test_web.py` compare les deux versions : mêmes racines sur tous les mots du corpus, P(spam) à moins de 0,001 près et mêmes verdicts sur plus de 1 000 messages.
+
 ### Limites
 
 - Le modèle est entraîné sur des SMS **anglais** : il ne sait pas juger un message en français. « Gagnez 1 million € maintenant ! » reçoit le verdict « indéterminé ».
@@ -181,6 +182,12 @@ python chatbot.py
 
 Le jeton peut aussi être placé dans un fichier `.env` (ignoré par git) sur le modèle de `.env.example`.
 
+```bash
+# Régénérer le modèle de la page web après un changement du modèle, puis l'essayer sur http://localhost:8000
+python exporter_web.py
+python -m http.server -d web
+```
+
 ```python
 from detection import SpamDetector
 
@@ -194,7 +201,7 @@ SpamDetector().predict("URGENT! You have won a FREE prize, call now")
 ```bash
 pip install -r requirements-dev.txt
 ruff check .          # lint
-pytest -q             # tests unitaires et garde-fous de performance
+pytest -q             # tests unitaires, garde-fous de performance, parité avec la page web (Node.js)
 python test_model.py  # évaluation complète
 python choisir_seuils.py  # réglages du bot (entraînement seul)
 python comparer_modeles.py  # comparaison à des références simples
@@ -216,6 +223,8 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes, sauf la d
 ├── test_model.py         # Évaluation : métriques, figures, erreurs
 ├── comparer_modeles.py   # Comparaison à des références simples
 ├── evaluer_externe.py    # Évaluation sur des corpus externes récents
+├── exporter_web.py       # Export du modèle pour la page web
+├── web/                  # Page de démo statique (le modèle tourne dans le navigateur)
 ├── demo.ipynb            # Démo exécutable (Colab)
 ├── tests/                # Tests pytest
 ├── spam.csv              # SMS Spam Collection
@@ -225,7 +234,7 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes, sauf la d
 
 ## Technologies
 
-`Python` · `scikit-learn` · `NLTK` · `pandas` · `Matplotlib` · `python-telegram-bot` · `pytest` · `GitHub Actions`
+`Python` · `scikit-learn` · `NLTK` · `pandas` · `Matplotlib` · `python-telegram-bot` · `pytest` · `GitHub Actions` · `JavaScript` · `Vercel`
 
 ## Licence
 

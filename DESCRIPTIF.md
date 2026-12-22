@@ -14,7 +14,7 @@ Messages are cleaned (lowercasing, stopword removal, Snowball stemming) and conv
 
 ## Status
 
-✅ Complete — model trained and evaluated, tests and CI in place. The bot runs locally with your own Telegram token; there is no public instance.
+✅ Complete — model trained and evaluated, tests and CI in place. The model can be tried without an account at https://detecteur-spam.vercel.app, where it runs entirely in the browser. The bot itself runs locally with your own Telegram token; it has no public instance.
 
 ## Tech Stack
 
