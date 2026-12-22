@@ -1,3 +1,8 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pandas as pd
 import pytest
 from sklearn.metrics import f1_score, roc_auc_score
@@ -147,3 +152,16 @@ def test_jeu_externe_sans_balises_ni_doublons_ni_messages_deja_vus():
     gardes, bilan = preparer(messages, deja_vus={clean_text("ok lar")})
     assert gardes.tolist() == ["Pay your parcel fee", "Salut"]
     assert bilan == {"lus": 4, "doublons": 1, "communs": 1}
+
+
+def test_mode_console_sans_jeton():
+    env = {k: v for k, v in os.environ.items() if k != "TELEGRAM_BOT_TOKEN"} | {"PYTHONIOENCODING": "utf-8"}
+    session = subprocess.run(
+        [sys.executable, str(Path(__file__).resolve().parents[1] / "chatbot.py"), "--local"],
+        input="WINNER!! Claim your free prize now!!!\nAre we still meeting for lunch tomorrow?\n",
+        capture_output=True, text=True, encoding="utf-8", env=env, timeout=60,
+    )
+    assert session.returncode == 0, session.stderr
+    alerte, legitime = session.stdout.index("ALERTE SPAM"), session.stdout.index("PAS DE SIGNE DE SPAM")
+    assert alerte < legitime
+    assert "<b>" not in session.stdout and "\033" not in session.stdout

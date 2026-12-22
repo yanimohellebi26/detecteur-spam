@@ -1,5 +1,7 @@
+import argparse
 import logging
 import os
+import re
 import sys
 
 from telegram import Update
@@ -51,6 +53,27 @@ def formater_reponse(prediction):
     )
 
 
+def en_texte(reponse, couleurs=False):
+    """Réponse HTML du bot en texte de terminal ; le gras n'est gardé que si le terminal l'affiche."""
+    if couleurs:
+        reponse = reponse.replace("<b>", "\033[1m").replace("</b>", "\033[0m")
+    return re.sub(r"</?[bi]>", "", reponse)
+
+
+def mode_console():
+    """Mêmes réponses que le bot, dans le terminal : ni jeton ni connexion à Telegram."""
+    print("Mode console, même code que le bot Telegram. Un message par ligne, Ctrl+D pour quitter.\n")
+    while True:
+        try:
+            texte = input("> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return
+        if texte:
+            reponse = formater_reponse(detector.predict(texte))
+            print(f"\n{en_texte(reponse, couleurs=sys.stdout.isatty())}\n")
+
+
 async def start(update: Update, context: CallbackContext):
     """Gestion personnalisée de la commande /start"""
     try:
@@ -91,6 +114,12 @@ async def analyser_message(update: Update, context: CallbackContext):
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description="Bot Telegram de détection de spam")
+    parser.add_argument("--local", action="store_true", help="répond dans le terminal, sans jeton Telegram")
+    if parser.parse_args().local:
+        mode_console()
+        sys.exit()
+
     configurer_journal()
 
     # Le jeton n'est jamais écrit dans le code : il vient de l'environnement

@@ -89,38 +89,11 @@ Une fois ces trois points corrigés, le F1 spam au seuil 0,5 passe de 0,939 à 0
 
 ## Le bot
 
-Le bot répond à chaque message texte par l'un de ces trois verdicts. Réponses réelles du gestionnaire de messages (`chatbot.formater_reponse`) :
+Le bot répond à chaque message texte par l'un de ces trois verdicts : spam, pas de signe de spam, ou indéterminé.
 
-```text
-> WINNER!! Claim your free prize now!!!
+![Session de terminal : le bot signale un faux gain, ne voit pas de spam dans une invitation à déjeuner et ne se prononce pas sur un message en français](session_console.png)
 
-🚨 ALERTE SPAM DÉTECTÉE!
-
-Confiance: 95%
-Type: SPAM
-
-Conseil: Ne cliquez sur aucun lien et ne répondez pas
-```
-
-```text
-> Hey, are we still meeting for lunch tomorrow at noon?
-
-✅ PAS DE SIGNE DE SPAM DÉTECTÉ
-
-Probabilité de spam estimée: 3%
-
-Ce n'est pas une garantie: les arnaques récentes peuvent échapper au modèle
-```
-
-```text
-> Votre compte bancaire est bloqué, cliquez sur ce lien pour confirmer votre identité
-
-❔ INDÉTERMINÉ
-
-Raison: 8% des mots seulement sont connus du modèle, entraîné en anglais
-
-Conseil: Vérifiez l'expéditeur avant de cliquer ou de répondre
-```
+*Mode console, même code que le bot Telegram : `python chatbot.py --local`, sans jeton ni connexion à Telegram.*
 
 ### Quand le bot ne se prononce pas
 
@@ -151,7 +124,7 @@ message ──► pretraitement.clean_text ──► TF-IDF ──► régressio
 - `entrainnement.py` : retrait des doublons, séparation, puis pipeline scikit-learn TF-IDF + régression logistique ; sauvegarde dans `spam_model.joblib`.
 - `choisir_seuils.py` : choix du seuil et de la couverture minimale du bot par validation croisée, sans lire le jeu de test.
 - `detection.py` : `SpamDetector.predict(texte, confidence_threshold)` ; si `spam_model.joblib` n'existe pas, le modèle est entraîné puis sauvegardé (quelques secondes). Le modèle sérialisé n'est donc pas versionné.
-- `chatbot.py` : bot [python-telegram-bot](https://python-telegram-bot.org/) v21+, en polling.
+- `chatbot.py` : bot [python-telegram-bot](https://python-telegram-bot.org/) v21+, en polling ; `--local` donne les mêmes réponses dans le terminal.
 
 - `web/` : la page de démo. `exporter_web.py` écrit le vocabulaire, les IDF et les coefficients dans `web/modele.json` ; `web/detecteur.mjs` refait en JavaScript le nettoyage, la racinisation de NLTK, le TF-IDF et les règles du bot. `tests/test_web.py` compare les deux versions : mêmes racines sur tous les mots du corpus, P(spam) à moins de 0,001 près et mêmes verdicts sur plus de 1 000 messages.
 
@@ -174,6 +147,9 @@ Les stopwords NLTK sont téléchargés au premier lancement.
 ```bash
 # Entraîner le modèle (sinon il est entraîné au premier lancement du bot)
 python entrainnement.py
+
+# Essayer le bot dans le terminal, sans jeton
+python chatbot.py --local
 
 # Lancer le bot Telegram (jeton fourni par @BotFather)
 export TELEGRAM_BOT_TOKEN=...
@@ -228,6 +204,7 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes, sauf la d
 ├── demo.ipynb            # Démo exécutable (Colab)
 ├── tests/                # Tests pytest
 ├── spam.csv              # SMS Spam Collection
+├── session_console.png   # Session du mode console
 ├── confusion_matrix.png  # Matrice de confusion
 └── roc_curve.png         # Courbe ROC
 ```
