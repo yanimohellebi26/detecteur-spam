@@ -1,3 +1,4 @@
+import pandas as pd
 import pytest
 from sklearn.metrics import f1_score, roc_auc_score
 
@@ -5,6 +6,7 @@ from choisir_seuils import PART_ECARTEE_MAX, parts_ecartees, scores_seuils
 from comparer_modeles import compter_indices
 from detection import COUVERTURE_MIN, INDETERMINE, SEUIL_SPAM, SpamDetector
 from entrainnement import SpamTrainer, creer_pipeline
+from evaluer_externe import preparer
 from pretraitement import clean_text, mots_lisibles
 
 
@@ -137,3 +139,11 @@ def test_reponse_du_bot():
 ])
 def test_regle_a_mots_cles(message, attendu):
     assert compter_indices(message) == attendu
+
+
+def test_jeu_externe_sans_balises_ni_doublons_ni_messages_deja_vus():
+    messages = pd.Series(["Pay your parcel fee <URL>", "PAY your parcel fee!", "Ok lar", None, "<URL>",
+                          "Salut [_forename_]"])
+    gardes, bilan = preparer(messages, deja_vus={clean_text("ok lar")})
+    assert gardes.tolist() == ["Pay your parcel fee", "Salut"]
+    assert bilan == {"lus": 4, "doublons": 1, "communs": 1}

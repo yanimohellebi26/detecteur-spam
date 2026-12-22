@@ -18,3 +18,6 @@ erreurs_analyse.csv
 
 # Modèle sérialisé : régénéré depuis spam.csv au premier lancement (pas de poids versionnés)
 *.joblib
+
+# Jeux téléchargés par evaluer_externe.py (non redistribués)
+donnees_externes/

@@ -54,6 +54,30 @@ Moyenne ± écart-type sur les 25 plis. La règle à mots-clés déclare spam un
 
 **Conclusion :** l'apprentissage apporte un gain net sur la règle à mots-clés (+0,128 de F1), mais la régression logistique n'est pas le meilleur choix en score. Elle classe les messages aussi bien que Naive Bayes (même aire précision-rappel), et le SVM linéaire la devance sur les 25 plis (+0,028 de F1, +0,009 d'aire). Elle est gardée parce qu'elle donne directement une probabilité, dont le bot a besoin pour son seuil ; ce choix coûte un peu de performance.
 
+### Hors du corpus de 2011
+
+Le jeu de test vient du même corpus que l'entraînement. Sur des messages d'autres sources, sans réentraînement et avec les réglages du bot (`python evaluer_externe.py --sans-embeddings`), **le modèle s'effondre** :
+
+| Langue | Rappel (smishing) | Fausses alertes | Précision | F1 | AUC | Smishing « indéterminé » | Légitimes « indéterminés » |
+|---|---|---|---|---|---|---|---|
+| anglais | **0,097** | 0,003 | 0,808 | 0,173 | 0,925 | 0,017 | 0,029 |
+| français | **0,016** | 0,003 | 0,406 | 0,030 | 0,695 | 0,967 | 0,929 |
+
+En anglais, le bot ne signale qu'une arnaque récente sur dix et répond « pas de signe de spam » à presque toutes les autres. Les probabilités gardent un certain ordre (AUC 0,925), mais presque toutes restent sous le seuil de 0,7, réglé sur les spams de 2011. En français, il répond « indéterminé » dans plus de 9 cas sur 10, ce qui est le comportement voulu. Le bot est donc une démonstration, pas une protection contre les arnaques actuelles.
+
+| Jeu | Source et licence | Lus | Doublons retirés | Communs avec la SMS Spam Collection | Évalués |
+|---|---|---|---|---|---|
+| Smishing, anglais | [Smishing-Dataset-IMC25](https://github.com/reportsmishing/Smishing-Dataset-IMC25), CC BY 4.0 | 22 035 | 8 352 | 4 | 13 679 |
+| Smishing, français | le même | 1 161 | 399 | 0 | 762 |
+| Légitimes, anglais | [SAMSum](https://huggingface.co/datasets/knkarthick/samsum) (partie test), CC BY-NC-ND 4.0 | 8 918 | 1 543 | 54 | 5 000 tirés au hasard |
+| Légitimes, français | [88milSMS](https://hdl.handle.net/11403/comere/cmr-88milsms), CC BY 4.0 | 87 983 | 5 414 | 26 | 5 000 tirés au hasard |
+
+À lire avec prudence :
+
+- précision et F1 sont ramenés à 11,5 % de spams, la part du corpus d'entraînement, car les effectifs des deux sources sont arbitraires ;
+- le jeu de smishing rassemble des signalements du public : quelques messages légitimes s'y trouvent sans doute, et ses liens et numéros sont masqués, ce qui peut baisser un peu le rappel ;
+- les messages légitimes sont des conversations (celles de SAMSum ont été rédigées par des linguistes). Les fausses alertes sur de vrais avis de banque ou de livraison ne sont pas mesurées.
+
 ### Correction de décembre 2026
 
 Les versions précédentes de ce README annonçaient un F1 spam de 0,939 et une AUC de 0,985, et affirmaient que le modèle n'avait pas vu les messages de test. C'était faux :
@@ -174,9 +198,10 @@ pytest -q             # tests unitaires et garde-fous de performance
 python test_model.py  # évaluation complète
 python choisir_seuils.py  # réglages du bot (entraînement seul)
 python comparer_modeles.py  # comparaison à des références simples
+python evaluer_externe.py --sans-embeddings  # autres corpus (télécharge 15 Mo)
 ```
 
-La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes sous Python 3.11 et 3.13.
+La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes, sauf la dernière, sous Python 3.11 et 3.13.
 
 `test_model.py` réentraîne le modèle, l'évalue sur le jeu de test, affiche le rapport de classification, la matrice de confusion, l'AUC et l'effet du seuil, régénère `confusion_matrix.png` et `roc_curve.png`, et écrit les messages mal classés dans `erreurs_analyse.csv`.
 
@@ -190,6 +215,7 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes sous Pytho
 ├── chatbot.py            # Bot Telegram (python-telegram-bot)
 ├── test_model.py         # Évaluation : métriques, figures, erreurs
 ├── comparer_modeles.py   # Comparaison à des références simples
+├── evaluer_externe.py    # Évaluation sur des corpus externes récents
 ├── demo.ipynb            # Démo exécutable (Colab)
 ├── tests/                # Tests pytest
 ├── spam.csv              # SMS Spam Collection
