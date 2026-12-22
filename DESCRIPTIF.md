@@ -10,7 +10,7 @@ Spam filtering is one of the most practical and ubiquitous applications of NLP. 
 
 ## How it works
 
-Messages are cleaned (lowercasing, stopword removal, Snowball stemming) and converted into TF-IDF features (unigrams and bigrams). A class-balanced logistic regression is trained and evaluated on a stratified 20 % hold-out split: spam F1 0.939, ROC AUC 0.985 (reproducible with `python test_model.py`). The Telegram bot loads the serialised model at startup (training it first if it is missing) and classifies each incoming message with a 0.6 decision threshold.
+Messages are cleaned (lowercasing, stopword removal, Snowball stemming) and converted into TF-IDF features (unigrams and bigrams). Duplicate messages are removed first, then a class-balanced logistic regression is trained and evaluated on a stratified 20 % hold-out split: spam F1 0.868, ROC AUC 0.984 (reproducible with `python test_model.py`). The Telegram bot loads the serialised model at startup (training it first if it is missing) and classifies each incoming message with a 0.7 decision threshold, chosen by cross-validation on the training split.
 
 ## Status
 

@@ -14,29 +14,39 @@ Le pipeline complet tient en quatre fichiers : nettoyage du texte, entraînement
 
 ## Résultats
 
-Jeu de données : [SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) (Almeida et Gómez Hidalgo, 2011), 5 572 SMS en anglais dont 747 spams (13 %).
-Évaluation sur 20 % des messages (1 115), tirés de façon stratifiée avec la graine 42 ; le modèle n'a pas vu ces messages à l'entraînement.
+Jeu de données : [SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) (Almeida et Gómez Hidalgo, 2011), 5 572 SMS en anglais dont 747 spams (13 %). Beaucoup de SMS y sont répétés : un seul exemplaire est gardé par texte normalisé (minuscules, lettres seules, racines), soit **5 056 SMS dont 580 spams** (11 %).
+Évaluation sur 20 % de ces SMS (1 012), tirés de façon stratifiée avec la graine 42. La séparation est faite avant tout ajustement : aucun texte normalisé n'est commun aux deux parties, et le vocabulaire comme les IDF viennent du seul entraînement (deux tests le vérifient).
 
 | Classe | Précision | Rappel | F1 | Effectif |
 |---|---|---|---|---|
-| ham | 0,989 | 0,993 | 0,991 | 966 |
-| spam | 0,952 | 0,926 | 0,939 | 149 |
+| ham | 0,984 | 0,981 | 0,983 | 896 |
+| spam | 0,857 | 0,879 | 0,868 | 116 |
 
-Exactitude 0,984 · **AUC ROC 0,985** · 18 messages mal classés sur 1 115 (7 faux positifs, 11 faux négatifs).
+**F1 spam 0,868** · **AUC ROC 0,984** · aire précision-rappel 0,941 · exactitude 0,969, à comparer aux 0,885 qu'obtient un modèle qui répond toujours « ham ». 31 messages mal classés sur 1 012 (17 faux positifs, 14 faux négatifs).
 
 | Matrice de confusion (seuil 0,5) | Courbe ROC |
 |---|---|
 | ![Matrice de confusion](confusion_matrix.png) | ![Courbe ROC](roc_curve.png) |
 
-Le bot ne déclare un message spam que si P(spam) ≥ 0,6 : on accepte de laisser passer un peu plus de spams pour moins souvent signaler à tort un message légitime.
+Le bot ne déclare un message spam que si P(spam) ≥ 0,7 : on accepte de laisser passer un peu plus de spams pour moins souvent signaler à tort un message légitime. Ce seuil est celui qui maximise le F0,5 (la précision y pèse plus que le rappel) en validation croisée répétée **sur l'entraînement** (`python choisir_seuils.py`). Le tableau montre ce que chaque seuil donne ensuite sur le jeu de test :
 
 | Seuil | Précision spam | Rappel spam | F1 | Faux positifs | Faux négatifs |
 |---|---|---|---|---|---|
-| 0,5 | 0,952 | 0,926 | 0,939 | 7 | 11 |
-| **0,6 (bot)** | **0,979** | **0,919** | **0,948** | **3** | **12** |
-| 0,7 | 0,985 | 0,866 | 0,921 | 2 | 20 |
+| 0,5 | 0,857 | 0,879 | 0,868 | 17 | 14 |
+| 0,6 | 0,908 | 0,853 | 0,880 | 10 | 17 |
+| **0,7 (bot)** | **0,959** | **0,810** | **0,879** | **4** | **22** |
 
-Tous ces chiffres sont produits par `python test_model.py` (voir [Tests](#tests)), ici avec scikit-learn 1.9.1 (job Python 3.11 de la CI). Avec scikit-learn 1.10.0 (job Python 3.13), un message légitime de plus est classé spam : 8 faux positifs au seuil 0,5 et 4 au seuil 0,6, exactitude 0,983 ; l'AUC ROC (0,985) et les faux négatifs ne changent pas.
+Tous ces chiffres sont produits par `python test_model.py` (voir [Tests](#tests)), ici avec scikit-learn 1.10.0.
+
+### Correction de décembre 2026
+
+Les versions précédentes de ce README annonçaient un F1 spam de 0,939 et une AUC de 0,985, et affirmaient que le modèle n'avait pas vu les messages de test. C'était faux :
+
+- 129 des 1 115 messages de test, dont 30 des 149 spams, figuraient à l'identique dans l'entraînement ;
+- le vocabulaire et les IDF étaient calculés sur tout le corpus, test compris ;
+- le seuil du bot (0,6) avait été comparé sur le jeu de test.
+
+Une fois ces trois points corrigés, le F1 spam au seuil 0,5 passe de 0,939 à 0,868 et l'AUC de 0,985 à 0,984. Le jeu de test a changé lui aussi (sans doublons, il compte moins de spams répétés, plus faciles) : l'écart mesure donc l'ensemble de la correction, pas la seule fuite.
 
 ## Le bot
 
@@ -47,7 +57,7 @@ Le bot répond à chaque message texte par un verdict et la confiance du modèle
 
 🚨 ALERTE SPAM DÉTECTÉE!
 
-Confiance: 94%
+Confiance: 95%
 Type: SPAM
 
 Conseil: Ne cliquez sur aucun lien et ne répondez pas
@@ -72,8 +82,9 @@ message ──► pretraitement.clean_text ──► TF-IDF ──► régressio
 ```
 
 - `pretraitement.py` : un seul nettoyage, partagé par l'entraînement et le bot, pour que le modèle voie en production exactement ce qu'il a vu à l'entraînement.
-- `entrainnement.py` : vectorisation TF-IDF et régression logistique (scikit-learn), sauvegarde dans `spam_model.joblib`.
-- `detection.py` : `SpamDetector.predict(texte, confidence_threshold)` ; si `spam_model.joblib` n'existe pas, le modèle est entraîné puis sauvegardé (environ 1,5 s). Le modèle sérialisé n'est donc pas versionné.
+- `entrainnement.py` : retrait des doublons, séparation, puis pipeline scikit-learn TF-IDF + régression logistique ; sauvegarde dans `spam_model.joblib`.
+- `choisir_seuils.py` : choix du seuil du bot par validation croisée, sans lire le jeu de test.
+- `detection.py` : `SpamDetector.predict(texte, confidence_threshold)` ; si `spam_model.joblib` n'existe pas, le modèle est entraîné puis sauvegardé (quelques secondes). Le modèle sérialisé n'est donc pas versionné.
 - `chatbot.py` : bot [python-telegram-bot](https://python-telegram-bot.org/) v21+, en polling.
 
 ### Limites
@@ -106,7 +117,7 @@ Le jeton peut aussi être placé dans un fichier `.env` (ignoré par git) sur le
 ```python
 from detection import SpamDetector
 
-SpamDetector().predict("URGENT! You have won a FREE prize, call now", confidence_threshold=0.6)
+SpamDetector().predict("URGENT! You have won a FREE prize, call now")
 # {'is_spam': True, 'label': 'spam', 'confidence': ..., 'spam_probability': ..., ...}
 ```
 
@@ -117,9 +128,10 @@ pip install -r requirements-dev.txt
 ruff check .          # lint
 pytest -q             # tests unitaires et garde-fous de performance
 python test_model.py  # évaluation complète
+python choisir_seuils.py  # choix du seuil (entraînement seul)
 ```
 
-La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces trois commandes sous Python 3.11 et 3.13.
+La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes sous Python 3.11 et 3.13.
 
 `test_model.py` réentraîne le modèle, l'évalue sur le jeu de test, affiche le rapport de classification, la matrice de confusion, l'AUC et l'effet du seuil, régénère `confusion_matrix.png` et `roc_curve.png`, et écrit les messages mal classés dans `erreurs_analyse.csv`.
 
@@ -128,6 +140,7 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces trois commandes sous
 ```text
 ├── pretraitement.py      # Nettoyage du texte (partagé entraînement / détection)
 ├── entrainnement.py      # Entraînement du modèle (scikit-learn)
+├── choisir_seuils.py    # Choix du seuil du bot (validation croisée)
 ├── detection.py          # SpamDetector : chargement du modèle et prédiction
 ├── chatbot.py            # Bot Telegram (python-telegram-bot)
 ├── test_model.py         # Évaluation : métriques, figures, erreurs

@@ -58,14 +58,14 @@ async def start(update: Update, context: CallbackContext):
 
 
 async def analyser_message(update: Update, context: CallbackContext):
-    """Analyse d'un message texte avec un seuil de décision à 0,6"""
+    """Analyse d'un message texte au seuil choisi sur l'entraînement (detection.SEUIL_SPAM)"""
     try:
         texte = update.message.text
         # Le contenu des messages n'est journalisé qu'en DEBUG
         logger.info(f"Message reçu de {update.effective_user.id}")
         logger.debug(f"Texte: {texte}")
 
-        prediction = detector.predict(texte, confidence_threshold=0.6)
+        prediction = detector.predict(texte)
         logger.debug(f"Détails prédiction: {prediction}")
 
         if prediction.get('error'):

@@ -4,7 +4,7 @@
 ML spam classifier with TF-IDF + Logistic Regression served through a Telegram bot.
 
 ## Description
-A complete machine learning pipeline for spam detection — from raw text preprocessing (stemming, stopword removal) through TF-IDF vectorization and logistic regression training, to real-time inference via a Telegram bot. Evaluated on a stratified hold-out split of the SMS Spam Collection (spam F1 0.939, ROC AUC 0.985), with confusion matrix, ROC curve and an adjustable decision threshold.
+A complete machine learning pipeline for spam detection — from raw text preprocessing (stemming, stopword removal) through TF-IDF vectorization and logistic regression training, to real-time inference via a Telegram bot. Evaluated on a stratified hold-out split of the de-duplicated SMS Spam Collection (spam F1 0.868, ROC AUC 0.984), with confusion matrix, ROC curve and an adjustable decision threshold.
 
 ## Motivation
 Demonstrating the full ML lifecycle: data preprocessing → feature engineering → model training → evaluation → real-time deployment via a messaging platform.

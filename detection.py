@@ -7,6 +7,9 @@ from pretraitement import clean_text
 
 MODELE = Path(__file__).resolve().parent / "spam_model.joblib"
 
+# Seuil sur P(spam), choisi par validation croisée sur l'entraînement (python choisir_seuils.py)
+SEUIL_SPAM = 0.7
+
 
 class SpamDetector:
     def __init__(self, model_path=MODELE):
@@ -26,23 +29,21 @@ class SpamDetector:
             trainer.save_model(model_path)
         try:
             model_data = joblib.load(model_path)
-            self.model = model_data['model']
-            self.vectorizer = model_data['vectorizer']
+            self.model = model_data['pipeline']
             self.classes = model_data['classes_']  # ['ham', 'spam']
         except Exception as e:
-            raise ValueError(f"Erreur de chargement du modèle: {str(e)}")
+            raise ValueError(
+                f"Erreur de chargement du modèle ({e!r}). Supprimez {model_path.name} : il sera réentraîné."
+            ) from e
 
-    def predict(self, text, confidence_threshold=0.7):
+    def predict(self, text, confidence_threshold=SEUIL_SPAM):
         """Prédiction avec seuil de décision ajustable sur la probabilité de spam"""
         try:
             # Nettoyage du texte identique à l'entraînement
             cleaned_text = self.clean_text(text)
 
-            # Vectorisation
-            vector = self.vectorizer.transform([cleaned_text])
-
-            # Prédiction probabiliste
-            probas = self.model.predict_proba(vector)[0]
+            # Vectorisation et prédiction probabiliste
+            probas = self.model.predict_proba([cleaned_text])[0]
             spam_prob = float(probas[1])  # Probabilité pour la classe 'spam'
 
             # Décision avec seuil
