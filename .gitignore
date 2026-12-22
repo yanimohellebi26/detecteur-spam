@@ -24,5 +24,3 @@ donnees_externes/
 
 # Liaison Vercel locale
 .vercel/
-.vercel
-.env*
