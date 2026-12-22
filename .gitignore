@@ -21,3 +21,8 @@ erreurs_analyse.csv
 
 # Jeux téléchargés par evaluer_externe.py (non redistribués)
 donnees_externes/
+
+# Liaison Vercel locale
+.vercel/
+.vercel
+.env*

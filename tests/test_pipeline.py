@@ -45,7 +45,7 @@ def test_vocabulaire_appris_sur_le_seul_entrainement(entrainement):
 
 
 def test_performances_sur_le_jeu_de_test(entrainement):
-    # Garde-fou de non-régression. Mesuré sans fuite, graine 42 : F1 spam 0,868 (seuil 0,5), AUC 0,984.
+    # Garde-fou de non-régression. Mesuré sans fuite, graine 42 : F1 spam 0,864 (seuil 0,5), AUC 0,984.
     trainer, X_test, y_test = entrainement
     assert f1_score(y_test, trainer.model.predict(X_test)) >= 0.84
     assert roc_auc_score(y_test, trainer.model.predict_proba(X_test)[:, 1]) >= 0.97

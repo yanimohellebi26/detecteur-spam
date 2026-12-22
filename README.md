@@ -18,10 +18,10 @@ Jeu de données : [SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/
 
 | Classe | Précision | Rappel | F1 | Effectif |
 |---|---|---|---|---|
-| ham | 0,984 | 0,981 | 0,983 | 896 |
-| spam | 0,857 | 0,879 | 0,868 | 116 |
+| ham | 0,984 | 0,980 | 0,982 | 896 |
+| spam | 0,850 | 0,879 | 0,864 | 116 |
 
-**F1 spam 0,868** · **AUC ROC 0,984** · aire précision-rappel 0,941 · exactitude 0,969, à comparer aux 0,885 qu'obtient un modèle qui répond toujours « ham ». 31 messages mal classés sur 1 012 (17 faux positifs, 14 faux négatifs).
+**F1 spam 0,864** · **AUC ROC 0,984** · aire précision-rappel 0,941 · exactitude 0,968, à comparer aux 0,885 qu'obtient un modèle qui répond toujours « ham ». 32 messages mal classés sur 1 012 (18 faux positifs, 14 faux négatifs).
 
 | Matrice de confusion (seuil 0,5) | Courbe ROC |
 |---|---|
@@ -31,8 +31,8 @@ Le bot ne déclare un message spam que si P(spam) ≥ 0,7 : on accepte de laisse
 
 | Seuil | Précision spam | Rappel spam | F1 | Faux positifs | Faux négatifs |
 |---|---|---|---|---|---|
-| 0,5 | 0,857 | 0,879 | 0,868 | 17 | 14 |
-| 0,6 | 0,908 | 0,853 | 0,880 | 10 | 17 |
+| 0,5 | 0,850 | 0,879 | 0,864 | 18 | 14 |
+| 0,6 | 0,900 | 0,853 | 0,876 | 11 | 17 |
 | **0,7 (bot)** | **0,959** | **0,810** | **0,879** | **4** | **22** |
 
 Tous ces chiffres sont produits par `python test_model.py` (voir [Tests](#tests)), et sont identiques avec scikit-learn 1.9.1 et 1.10.0 (les deux jobs de la CI).
@@ -45,13 +45,13 @@ Un seul découpage de 116 spams ne dit pas si l'écart entre deux modèles est r
 |---|---|---|
 | Classe majoritaire (ham) | 0,000 ± 0,000 | 0,115 ± 0,000 |
 | Règle à mots-clés (2 indices sur 5) | 0,765 ± 0,025 | 0,724 ± 0,024 |
-| Naive Bayes multinomial | 0,864 ± 0,028 | 0,952 ± 0,012 |
-| **SVM linéaire** | **0,922 ± 0,014** | **0,961 ± 0,011** |
-| Régression logistique (projet) | 0,893 ± 0,016 | 0,952 ± 0,012 |
+| Naive Bayes multinomial | 0,867 ± 0,027 | 0,953 ± 0,012 |
+| **SVM linéaire** | **0,923 ± 0,014** | **0,961 ± 0,011** |
+| Régression logistique (projet) | 0,895 ± 0,017 | 0,952 ± 0,012 |
 
 Moyenne ± écart-type sur les 25 plis. La règle à mots-clés déclare spam un message qui contient au moins deux de ces indices : un chiffre, *free*, *win*, *call*, *txt*.
 
-**Conclusion :** l'apprentissage apporte un gain net sur la règle à mots-clés (+0,128 de F1), mais la régression logistique n'est pas le meilleur choix en score. Elle classe les messages aussi bien que Naive Bayes (même aire précision-rappel), et le SVM linéaire la devance sur les 25 plis (+0,028 de F1, +0,009 d'aire). Elle est gardée parce qu'elle donne directement une probabilité, dont le bot a besoin pour son seuil ; ce choix coûte un peu de performance.
+**Conclusion :** l'apprentissage apporte un gain net sur la règle à mots-clés (+0,129 de F1), mais la régression logistique n'est pas le meilleur choix en score. Elle classe les messages aussi bien que Naive Bayes (aires précision-rappel égales à 0,001 près), et le SVM linéaire la devance sur les 25 plis (+0,029 de F1, +0,009 d'aire). Elle est gardée parce qu'elle donne directement une probabilité, dont le bot a besoin pour son seuil ; ce choix coûte un peu de performance.
 
 ### Hors du corpus de 2011
 
@@ -59,8 +59,8 @@ Le jeu de test vient du même corpus que l'entraînement. Sur des messages d'aut
 
 | Langue | Rappel (smishing) | Fausses alertes | Précision | F1 | AUC | Smishing « indéterminé » | Légitimes « indéterminés » |
 |---|---|---|---|---|---|---|---|
-| anglais | **0,097** | 0,003 | 0,808 | 0,173 | 0,925 | 0,017 | 0,029 |
-| français | **0,016** | 0,003 | 0,406 | 0,030 | 0,695 | 0,967 | 0,929 |
+| anglais | **0,099** | 0,003 | 0,791 | 0,176 | 0,925 | 0,018 | 0,029 |
+| français | **0,014** | 0,003 | 0,401 | 0,028 | 0,694 | 0,970 | 0,933 |
 
 En anglais, le bot ne signale qu'une arnaque récente sur dix et répond « pas de signe de spam » à presque toutes les autres. Les probabilités gardent un certain ordre (AUC 0,925), mais presque toutes restent sous le seuil de 0,7, réglé sur les spams de 2011. En français, il répond « indéterminé » dans plus de 9 cas sur 10, ce qui est le comportement voulu. Le bot est donc une démonstration, pas une protection contre les arnaques actuelles.
 
@@ -85,7 +85,9 @@ Les versions précédentes de ce README annonçaient un F1 spam de 0,939 et une 
 - le vocabulaire et les IDF étaient calculés sur tout le corpus, test compris ;
 - le seuil du bot (0,6) avait été comparé sur le jeu de test.
 
-Une fois ces trois points corrigés, le F1 spam au seuil 0,5 passe de 0,939 à 0,868 et l'AUC de 0,985 à 0,984. Le jeu de test a changé lui aussi (sans doublons, il compte moins de spams répétés, plus faciles) : l'écart mesure donc l'ensemble de la correction, pas la seule fuite.
+Le vocabulaire est aussi devenu reproductible : il était limité aux 3 000 traits les plus fréquents, et la coupure tombait parmi des ex æquo, départagés différemment d'un processeur à l'autre. Il garde maintenant les traits présents dans au moins 3 SMS (2 741).
+
+Une fois ces points corrigés, le F1 spam au seuil 0,5 passe de 0,939 à 0,864 et l'AUC de 0,985 à 0,984. Le jeu de test a changé lui aussi (sans doublons, il compte moins de spams répétés, plus faciles) : l'écart mesure donc l'ensemble de la correction, pas la seule fuite.
 
 ## Le bot
 
@@ -102,11 +104,11 @@ Un modèle à sac de mots donne une probabilité même quand il ne reconnaît ri
 - le message n'a aucun mot à lire : émojis, chiffres ou lien seul ;
 - le modèle ne voit pas de spam, mais connaît **moins de la moitié des mots** (liens exclus ; un mot est connu s'il est un mot vide anglais ou si sa racine est dans le vocabulaire).
 
-Cette limite de 0,5 est la plus haute qui laisse sans réponse au plus 2 % des SMS légitimes, mesurés en validation croisée sur l'entraînement avec le vocabulaire des autres plis (`python choisir_seuils.py`) : elle en écarte 1,5 %. Sur le jeu de test, le bot répond ainsi :
+Cette limite de 0,5 est la plus haute qui laisse sans réponse au plus 2 % des SMS légitimes, mesurés en validation croisée sur l'entraînement avec le vocabulaire des autres plis (`python choisir_seuils.py`) : elle en écarte 1,7 %. Sur le jeu de test, le bot répond ainsi :
 
 | Réel | Pas de signe de spam | Indéterminé | Spam |
 |---|---|---|---|
-| ham (896) | 880 | 12 (1,3 %) | 4 |
+| ham (896) | 878 | 14 (1,6 %) | 4 |
 | spam (116) | 21 | 1 | 94 |
 
 La règle repère surtout les messages dans une autre langue. Elle ne détecte pas une arnaque rédigée en anglais courant : 21 spams sur 116 reçoivent encore « pas de signe de spam ».
@@ -117,7 +119,7 @@ La règle repère surtout les messages dans une autre langue. Elle ne détecte p
 message ──► pretraitement.clean_text ──► TF-IDF ──► régression logistique ──► P(spam) ≥ 0,7 ? assez de mots connus ?
             minuscules, lettres seules,   unigrammes      class_weight="balanced"
             mots vides NLTK, racinisation  et bigrammes,  (spams minoritaires)
-            Snowball                       3 000 traits
+            Snowball                       2 741 traits
 ```
 
 - `pretraitement.py` : un seul nettoyage, partagé par l'entraînement et le bot, pour que le modèle voie en production exactement ce qu'il a vu à l'entraînement.

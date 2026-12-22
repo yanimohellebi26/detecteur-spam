@@ -27,7 +27,9 @@ def creer_pipeline():
     return Pipeline([
         ("tfidf", TfidfVectorizer(
             ngram_range=(1, 2),  # Capture les bigrammes
-            max_features=3000,    # Réduit la dimensionnalité
+            # Traits présents dans au moins 3 SMS. max_features couperait parmi des ex aequo, départagés
+            # différemment d'un processeur à l'autre : le modèle ne serait pas reproductible
+            min_df=3,
             stop_words=sorted(STOP_WORDS)
         )),
         ("clf", LogisticRegression(
