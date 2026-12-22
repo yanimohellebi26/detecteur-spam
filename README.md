@@ -38,6 +38,22 @@ Le bot ne déclare un message spam que si P(spam) ≥ 0,7 : on accepte de laisse
 
 Tous ces chiffres sont produits par `python test_model.py` (voir [Tests](#tests)), ici avec scikit-learn 1.10.0.
 
+### Face à des références simples
+
+Un seul découpage de 116 spams ne dit pas si l'écart entre deux modèles est réel. `python comparer_modeles.py` les compare sur les mêmes plis (validation croisée stratifiée, 5 plis × 5 répétitions, SMS dédupliqués, TF-IDF réajusté dans chaque pli, seuil de décision par défaut de chaque modèle) :
+
+| Modèle | F1 spam | Aire précision-rappel |
+|---|---|---|
+| Classe majoritaire (ham) | 0,000 ± 0,000 | 0,115 ± 0,000 |
+| Règle à mots-clés (2 indices sur 5) | 0,765 ± 0,025 | 0,724 ± 0,024 |
+| Naive Bayes multinomial | 0,864 ± 0,028 | 0,952 ± 0,012 |
+| **SVM linéaire** | **0,922 ± 0,014** | **0,961 ± 0,011** |
+| Régression logistique (projet) | 0,893 ± 0,016 | 0,952 ± 0,012 |
+
+Moyenne ± écart-type sur les 25 plis. La règle à mots-clés déclare spam un message qui contient au moins deux de ces indices : un chiffre, *free*, *win*, *call*, *txt*.
+
+**Conclusion :** l'apprentissage apporte un gain net sur la règle à mots-clés (+0,128 de F1), mais la régression logistique n'est pas le meilleur choix en score. Elle classe les messages aussi bien que Naive Bayes (même aire précision-rappel), et le SVM linéaire la devance sur les 25 plis (+0,028 de F1, +0,009 d'aire). Elle est gardée parce qu'elle donne directement une probabilité, dont le bot a besoin pour son seuil ; ce choix coûte un peu de performance.
+
 ### Correction de décembre 2026
 
 Les versions précédentes de ce README annonçaient un F1 spam de 0,939 et une AUC de 0,985, et affirmaient que le modèle n'avait pas vu les messages de test. C'était faux :
@@ -129,6 +145,7 @@ ruff check .          # lint
 pytest -q             # tests unitaires et garde-fous de performance
 python test_model.py  # évaluation complète
 python choisir_seuils.py  # choix du seuil (entraînement seul)
+python comparer_modeles.py  # comparaison à des références simples
 ```
 
 La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes sous Python 3.11 et 3.13.
@@ -144,6 +161,7 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes sous Pytho
 ├── detection.py          # SpamDetector : chargement du modèle et prédiction
 ├── chatbot.py            # Bot Telegram (python-telegram-bot)
 ├── test_model.py         # Évaluation : métriques, figures, erreurs
+├── comparer_modeles.py   # Comparaison à des références simples
 ├── demo.ipynb            # Démo exécutable (Colab)
 ├── tests/                # Tests pytest
 ├── spam.csv              # SMS Spam Collection

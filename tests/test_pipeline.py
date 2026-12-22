@@ -2,6 +2,7 @@ import pytest
 from sklearn.metrics import f1_score, roc_auc_score
 
 from choisir_seuils import scores_seuils
+from comparer_modeles import compter_indices
 from detection import SEUIL_SPAM, SpamDetector
 from entrainnement import SpamTrainer, creer_pipeline
 from pretraitement import clean_text
@@ -93,3 +94,12 @@ def test_reponse_du_bot():
     assert "ALERTE SPAM" in spam and "94%" in spam
     sur = formater_reponse({"is_spam": False, "label": "ham", "confidence": 0.97})
     assert "MESSAGE SÛR" in sur and "97%" in sur
+
+
+@pytest.mark.parametrize("message, attendu", [
+    ("Call me later", 1),
+    ("Txt WIN to 80888 for a FREE prize", 4),
+    ("Recall the freedom of winning", 0),  # mots entiers seulement
+])
+def test_regle_a_mots_cles(message, attendu):
+    assert compter_indices(message) == attendu
