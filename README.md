@@ -6,12 +6,14 @@
 
 **Démo :** <https://detecteur-spam.vercel.app>
 
-Classification **spam / ham** de messages courts par machine learning (TF-IDF + régression logistique), exposée par un **bot Telegram** et par une page web où le modèle s'exécute dans le navigateur.
+Classification **spam / ham** de messages courts par machine learning (TF-IDF + régression logistique), exposée par un **bot Telegram** et par une page web où il s'exécute dans le navigateur, à côté d'un second modèle, anglais et français, entraîné sur des arnaques récentes.
 
-- **Essayer sans compte :** la [page de démo](https://detecteur-spam.vercel.app) classe le SMS que vous collez et montre les mots qui ont pesé. Rien n'est envoyé à un serveur.
+- **Essayer sans compte :** la [page de démo](https://detecteur-spam.vercel.app) classe le SMS que vous collez avec les deux modèles et montre les mots qui ont pesé. Rien n'est envoyé à un serveur.
 - **Voir l'analyse :** le notebook [`demo.ipynb`](demo.ipynb) s'affiche sur GitHub avec les sorties d'une exécution réelle (données, métriques, courbes, choix du seuil, erreurs du modèle). Il s'exécute aussi [dans Colab](https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb), avec un compte Google.
 
 ## Résultats
+
+Jusqu'à la section [Second modèle](#second-modèle--arnaques-récentes-anglais-et-français), tous les chiffres sont ceux du modèle de 2011, celui du bot.
 
 Jeu de données : [SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) (Almeida et Gómez Hidalgo, 2011), 5 572 SMS en anglais dont 747 spams (13 %). Beaucoup de SMS y sont répétés : un seul exemplaire est gardé par texte normalisé (minuscules, lettres seules, racines), soit **5 056 SMS dont 580 spams** (11 %).
 Évaluation sur 20 % de ces SMS (1 012), tirés de façon stratifiée avec la graine 42. La séparation est faite avant tout ajustement : aucun texte normalisé n'est commun aux deux parties, et le vocabulaire comme les IDF viennent du seul entraînement (deux tests le vérifient).
@@ -77,6 +79,39 @@ En anglais, le bot ne signale qu'une arnaque récente sur dix et répond « pas 
 - le jeu de smishing rassemble des signalements du public : quelques messages légitimes s'y trouvent sans doute, et ses liens et numéros sont masqués, ce qui peut baisser un peu le rappel ;
 - les messages légitimes sont des conversations (celles de SAMSum ont été rédigées par des linguistes). Les fausses alertes sur de vrais avis de banque ou de livraison ne sont pas mesurées.
 
+### Second modèle : arnaques récentes, anglais et français
+
+`python modele_recent.py` entraîne un second modèle (TF-IDF et régression logistique, sans racinisation) sur des arnaques signalées de 2017 à 2021, puis le mesure sur des arnaques de 2022 à 2024. La [page de démo](https://detecteur-spam.vercel.app) l'affiche à côté du modèle de 2011 ; le bot Telegram garde celui de 2011.
+
+| Langue | Modèle | Rappel (arnaques 2022-2024) | Fausses alertes (conversations) | AUC | Arnaques « indéterminées » | Légitimes « indéterminés » |
+|---|---|---|---|---|---|---|
+| anglais | 2011 | 0,082 [0,064 ; 0,105] | 0,005 [0,003 ; 0,007] | 0,934 | 0,027 | 0,030 |
+| anglais | **récent** | **0,770** [0,736 ; 0,800] | 0,008 [0,006 ; 0,010] | 0,980 | 0,001 | 0,024 |
+| français | 2011 | 0,041 [0,011 ; 0,137] | 0,003 [0,002 ; 0,004] | 0,844 | 0,918 | 0,941 |
+| français | **récent** | **0,694** [0,555 ; 0,805] | 0,001 [0,000 ; 0,002] | 0,998 | 0,000 | 0,015 |
+
+Entre crochets, l'intervalle de Wilson à 95 %. Les chiffres du modèle de 2011 diffèrent de ceux de la section précédente parce que le jeu de test est plus petit : il ne garde que les arnaques datées de 2022 à 2024.
+
+**Le modèle récent signale aussi de vrais messages de service.** Ses messages légitimes sont tous des conversations, il a donc appris à séparer un ton administratif d'un ton familier. Trois messages ordinaires écrits à la main pour l'essayer sont classés spam : un avis de livraison (« Votre colis arrivera demain entre 9 h et 12 h. Merci de votre confiance. », 0,98), une confirmation de rendez-vous chez le dentiste (0,96) et un avis de livraison en anglais (0,73). Le taux de fausses alertes sur les vrais avis de banque ou de livraison n'est pas mesuré, faute de corpus, et il est sans doute élevé. À l'inverse, « Hi mum, I lost my phone. This is my new number, can you send me money? » passe (0,17).
+
+Séparation :
+
+| | Entraînement | Test |
+|---|---|---|
+| Arnaques, anglais ([IMC25](https://github.com/reportsmishing/Smishing-Dataset-IMC25)) | 1 637 (2017-2021) | 669 (2022-2024) |
+| Arnaques, français (IMC25) | 62 (2017-2021) | 49 (2022-2024) |
+| Spams, anglais (SMS Spam Collection) | 453 | |
+| Légitimes, anglais | 3 589 (SMS Spam Collection) | 4 980 (SAMSum) |
+| Légitimes, français ([88milSMS](https://hdl.handle.net/11403/comere/cmr-88milsms)) | 7 999 | 4 986, d'autres auteurs |
+
+- **Dates.** Le champ `time` du jeu IMC25 est rempli à 91 %, mais contient surtout des heures ou des dates relatives (« Today 8:03 PM »). Seuls les messages dont la date donne une année servent ici ; les autres ne sont utilisés nulle part.
+- **Quasi-doublons.** Une arnaque de test est retirée si elle partage au moins la moitié de ses suites de 4 caractères (indice de Jaccard ≥ 0,5) avec une arnaque d'entraînement ou une autre arnaque de test. En anglais, 971 messages uniques deviennent 669.
+- **Balises.** IMC25 masque liens, numéros, dates et noms (`<URL>`, `<DATE_TIME>`…), 88milSMS d'autres éléments. Tout ce qu'une balise peut cacher est effacé partout de la même façon : liens, adresses, nombres et mots de temps comme « demain » ou *today*. Le modèle n'utilise donc ni la présence d'un lien ni celle d'un numéro.
+- **Reconnaît-il seulement la source ?** Une copie entraînée sans aucun spam de 2011 doit séparer spams et légitimes de la SMS Spam Collection, qui viennent du même corpus : son AUC est de 0,953, contre environ 0,5 si elle ne reconnaissait que l'origine des messages. Ce contrôle n'existe qu'en anglais. En français, les arnaques et les légitimes viennent de deux corpus différents, et les légitimes datent de 2011.
+- **Réglages.** Le seuil (0,68) est le plus bas qui laisse au plus 1 % de fausses alertes par langue en validation croisée sur l'entraînement. Sous 30 % de mots connus, la réponse est « indéterminé » ; un message dans une troisième langue peut passer au-dessus.
+
+La CI réentraîne ce modèle, vérifie que `web/modele-recent.json` (402 ko) en est bien la sortie et rejoue la règle de séparation. P(spam) est la même en JavaScript et en Python à moins de 0,001 près sur plus de 400 messages.
+
 ### Correction de décembre 2026
 
 Les versions précédentes de ce README annonçaient un F1 spam de 0,939 et une AUC de 0,985, et affirmaient que le modèle n'avait pas vu les messages de test. C'était faux :
@@ -132,6 +167,8 @@ message ──► pretraitement.clean_text ──► TF-IDF ──► régressio
 
 ### Limites
 
+Celles du modèle de 2011 ; celles du second sont dans [sa section](#second-modèle--arnaques-récentes-anglais-et-français).
+
 - Le modèle est entraîné sur des SMS **anglais** : il ne sait pas juger un message en français. « Gagnez 1 million € maintenant ! » reçoit le verdict « indéterminé ».
 - Le corpus a été publié en 2011 : les arnaques actuelles (faux colis, faux conseillers bancaires, liens raccourcis) y sont peu représentées. « URGENT! Your account has been suspended. Call 0800 123 456 to verify your details » obtient 0,66, sous le seuil : le bot n'y voit pas de signe de spam.
 
@@ -162,7 +199,8 @@ Le jeton peut aussi être placé dans un fichier `.env` (ignoré par git) sur le
 
 ```bash
 # Régénérer le modèle de la page web après un changement du modèle, puis l'essayer sur http://localhost:8000
-python exporter_web.py
+python exporter_web.py    # modèle de 2011
+python modele_recent.py   # modèle récent (télécharge 15 Mo)
 python -m http.server -d web
 ```
 
@@ -186,7 +224,7 @@ python comparer_modeles.py  # comparaison à des références simples
 python evaluer_externe.py --sans-embeddings  # autres corpus (télécharge 15 Mo)
 ```
 
-La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes, sauf la dernière, sous Python 3.11 et 3.13.
+La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes, sauf la dernière, sous Python 3.11 et 3.13, et réentraîne le modèle récent (`python modele_recent.py --verifier`).
 
 `test_model.py` réentraîne le modèle, l'évalue sur le jeu de test, affiche le rapport de classification, la matrice de confusion, l'AUC et l'effet du seuil, régénère `confusion_matrix.png` et `roc_curve.png`, et écrit les messages mal classés dans `erreurs_analyse.csv`.
 
@@ -201,7 +239,9 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes, sauf la d
 ├── test_model.py         # Évaluation : métriques, figures, erreurs
 ├── comparer_modeles.py   # Comparaison à des références simples
 ├── evaluer_externe.py    # Évaluation sur des corpus externes récents
-├── exporter_web.py       # Export du modèle pour la page web
+├── sources.py            # Téléchargement et lecture des corpus externes
+├── modele_recent.py      # Second modèle : entraînement, contrôles, export
+├── exporter_web.py       # Export du modèle de 2011 pour la page web
 ├── web/                  # Page de démo statique (le modèle tourne dans le navigateur)
 ├── demo.ipynb            # Démo exécutable (Colab)
 ├── tests/                # Tests pytest

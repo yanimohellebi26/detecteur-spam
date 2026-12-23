@@ -10,20 +10,11 @@ Deux modèles entraînés sur les mêmes SMS (SMS Spam Collection, partie entra�
     python evaluer_externe.py                       # comparaison complète, sur CPU
     python evaluer_externe.py --echantillon 100     # essai rapide
 
-Sources, téléchargées dans donnees_externes/ (ignoré par git, rien n'est redistribué) :
-- smishing : Smishing-Dataset-IMC25 (Agarwal et al., IMC 2025), CC BY 4.0, signalements publics ;
-- légitimes en français : 88milSMS (Panckhurst et al., 2016), CC BY 4.0, SMS authentiques de 2011 ;
-- légitimes en anglais : SAMSum, partie test (Gliwa et al., 2019), CC BY-NC-ND 4.0, messages de
-  messagerie rédigés par des linguistes. Le NUS SMS Corpus est écarté : la SMS Spam Collection en vient.
+Sources et licences : voir sources.py.
 """
 import argparse
-import urllib.request
-import xml.etree.ElementTree as ET
-import zipfile
-from pathlib import Path
 
 import numpy as np
-import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import fbeta_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
@@ -31,52 +22,11 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from detection import COUVERTURE_MIN, SEUIL_SPAM
 from entrainnement import GRAINE, SpamTrainer
 from pretraitement import clean_text, couverture
+from sources import charger_88milsms, charger_samsum, charger_smishing, fichier
 
-DONNEES = Path(__file__).resolve().parent / "donnees_externes"
-HF = "https://huggingface.co"
-E5 = f"{HF}/intfloat/multilingual-e5-small/resolve/main/onnx"
-SOURCES = {
-    "smishing_imc25.csv": "https://raw.githubusercontent.com/reportsmishing/Smishing-Dataset-IMC25/HEAD/"
-                          "dataset/final_dataset_output.csv",
-    "88milsms.zip": "https://hdl.handle.net/11403/comere/cmr-88milsms/cmr-88milsms-tei-v1.zip",
-    "samsum_test.csv": f"{HF}/datasets/knkarthick/samsum/resolve/main/test.csv",
-    "e5_model.onnx": f"{E5}/model.onnx",
-    "e5_tokenizer.json": f"{E5}/tokenizer.json",
-}
 MAX_LEGITIMES = 5000  # par langue, tirés au hasard (graine fixe)
 SEUILS_EMBEDDINGS = np.round(np.arange(0.30, 0.991, 0.01), 2)
 PREVALENCE = 0.115  # part de spam de la SMS Spam Collection dédupliquée
-
-
-def fichier(nom):
-    chemin = DONNEES / nom
-    if not chemin.exists():
-        DONNEES.mkdir(exist_ok=True)
-        print(f"Téléchargement de {nom}...")
-        requete = urllib.request.Request(SOURCES[nom], headers={"User-Agent": "Mozilla/5.0"})
-        partiel = chemin.with_suffix(".partiel")
-        with urllib.request.urlopen(requete, timeout=120) as reponse, open(partiel, "wb") as sortie:
-            while bloc := reponse.read(1 << 20):
-                sortie.write(bloc)
-        partiel.rename(chemin)
-    return chemin
-
-
-def charger_smishing(langue):
-    data = pd.read_csv(fichier("smishing_imc25.csv"))
-    return data.loc[data["language"] == langue, "text"]
-
-
-def charger_88milsms():
-    ns = "{http://www.tei-c.org/ns/1.0}"
-    with zipfile.ZipFile(fichier("88milsms.zip")) as archive:
-        racine = ET.fromstring(archive.read("cmr-88milsms-tei-v1.xml"))
-    return pd.Series([" ".join(" ".join(post.itertext()).split()) for post in racine.iter(f"{ns}post")])
-
-
-def charger_samsum():
-    lignes = pd.read_csv(fichier("samsum_test.csv"))["dialogue"].str.split(r"\r?\n").explode()
-    return lignes.str.replace(r"^[^:]{1,30}:\s*", "", regex=True)  # retire le nom de l'auteur
 
 
 def preparer(messages, deja_vus):

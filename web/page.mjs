@@ -3,6 +3,22 @@ import { analyser, charger } from "./detecteur.mjs";
 const $ = (id) => document.getElementById(id);
 const pourcent = (valeur) => `${Math.round(valeur * 100)}\u00a0%`;
 const POIDS_VISIBLE = 0.05;
+const MODELES = [
+  {
+    fichier: "modele-recent.json",
+    nom: "Modèle récent",
+    origine: "Appris sur des arnaques de 2017 à 2021, en anglais et en français",
+    siSpam: "Un vrai avis de banque ou de livraison peut aussi être signalé.",
+    siInconnu: "Il ne se prononce pas.",
+  },
+  {
+    fichier: "modele.json",
+    nom: "Modèle de 2011",
+    origine: "Appris sur des SMS en anglais publiés en 2011",
+    siSpam: "",
+    siInconnu: "Il ne lit que l'anglais et ne se prononce pas.",
+  },
+];
 
 function titre({ verdict }) {
   if (verdict === "spam") return "Spam probable";
@@ -11,13 +27,10 @@ function titre({ verdict }) {
 }
 
 function explication({ verdict, pSpam, couverture }, modele) {
-  if (couverture === null) return "Aucun mot à analyser : un lien, des chiffres ou des émojis ne suffisent pas au modèle.";
-  if (verdict === "indéterminé") {
-    return `Le modèle ne connaît que ${pourcent(couverture)} des mots. Il a appris sur des SMS en anglais et ne se prononce pas.`;
-  }
-  const estimation = `Probabilité de spam estimée : ${pourcent(pSpam)}`;
-  if (verdict === "spam") return `${estimation}, au-dessus du seuil de ${pourcent(modele.seuil)}.`;
-  return `${estimation}, sous le seuil de ${pourcent(modele.seuil)}. Ce n'est pas une garantie.`;
+  if (couverture === null) return "Aucun mot à analyser : un lien, des chiffres ou des émojis ne suffisent pas.";
+  if (verdict === "indéterminé") return `Ce modèle ne connaît que ${pourcent(couverture)} des mots. ${modele.siInconnu}`;
+  const estimation = `Probabilité de spam estimée : ${pourcent(pSpam)}.`;
+  return `${estimation} ${verdict === "spam" ? modele.siSpam : "Ce n'est pas une garantie."}`;
 }
 
 /** Le message d'origine, chaque mot coloré selon son poids. */
@@ -45,7 +58,7 @@ function annoter(texte, mots) {
     }
   }
   morceaux.push(texte.slice(position));
-  $("annote").replaceChildren(...morceaux);
+  return morceaux;
 }
 
 /** Les mots les plus lourds en toutes lettres : la couleur seule ne suffit pas à tous les lecteurs. */
@@ -59,40 +72,54 @@ function resumer(texte, mots) {
   const spam = tries.filter(([, poids]) => poids > 0).slice(0, 4).map(([mot]) => mot);
   const ham = tries.filter(([, poids]) => poids < 0).reverse().slice(0, 4).map(([mot]) => mot);
   const phrases = [];
-  if (spam.length) phrases.push(`Poussent vers spam : ${spam.join(", ")}.`);
-  if (ham.length) phrases.push(`Poussent vers légitime : ${ham.join(", ")}.`);
-  $("principaux").textContent = phrases.join(" ") || "Aucun mot n'a pesé dans le calcul.";
+  if (spam.length) phrases.push(`Vers spam : ${spam.join(", ")}.`);
+  if (ham.length) phrases.push(`Vers légitime : ${ham.join(", ")}.`);
+  return phrases.join(" ") || "Aucun mot n'a pesé dans le calcul.";
 }
 
-function afficher(modele) {
-  const texte = $("message").value;
-  $("resultat").hidden = texte.trim() === "";
-  if (texte.trim() === "") return;
-  const resultat = analyser(texte, modele);
-  $("resultat").dataset.verdict = resultat.verdict;
-  $("verdict").textContent = titre(resultat);
-  $("explication").textContent = explication(resultat, modele);
-  document.querySelector(".jauge").hidden = resultat.verdict === "indéterminé";
-  $("niveau").style.width = `${resultat.pSpam * 100}%`;
-  annoter(texte, resultat.mots);
-  resumer(texte, resultat.mots);
+function creerPanneau(modele) {
+  const panneau = $("panneau").content.cloneNode(true).firstElementChild;
+  const q = (classe) => panneau.querySelector(`.${classe}`);
+  q("nom").textContent = modele.nom;
+  q("origine").textContent = modele.origine;
+  q("repere").style.left = q("libelle-seuil").style.left = `${modele.seuil * 100}%`;
+  q("libelle-seuil").textContent = `seuil ${pourcent(modele.seuil)}`;
+  $("resultats").append(panneau);
+  return (message) => {
+    const resultat = analyser(message, modele);
+    panneau.dataset.verdict = resultat.verdict;
+    q("verdict").textContent = titre(resultat);
+    q("explication").textContent = explication(resultat, modele);
+    q("jauge").classList.toggle("muette", resultat.verdict === "indéterminé");
+    q("niveau").style.width = `${resultat.pSpam * 100}%`;
+    q("bulle").replaceChildren(...annoter(resultat.texte, resultat.mots));
+    q("principaux").textContent = resumer(resultat.texte, resultat.mots);
+    return `${modele.nom} : ${titre(resultat)}.`;
+  };
 }
 
 try {
-  const reponse = await fetch("modele.json");
-  if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
-  const modele = charger(await reponse.json());
-  $("repere").style.left = $("libelle-seuil").style.left = `${modele.seuil * 100}%`;
-  $("libelle-seuil").textContent = `seuil ${pourcent(modele.seuil)}`;
-  $("message").addEventListener("input", () => afficher(modele));
+  const modeles = await Promise.all(MODELES.map(async (description) => {
+    const reponse = await fetch(description.fichier);
+    if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+    return { ...charger(await reponse.json()), ...description };
+  }));
+  const panneaux = modeles.map(creerPanneau);
+  const afficher = () => {
+    const message = $("message").value;
+    const vide = message.trim() === "";
+    $("resultats").hidden = document.querySelector(".legende").hidden = vide;
+    $("annonce").textContent = vide ? "" : panneaux.map((montrer) => montrer(message)).join(" ");
+  };
+  $("message").addEventListener("input", afficher);
   for (const bouton of document.querySelectorAll("[data-message]")) {
     bouton.addEventListener("click", () => {
       $("message").value = bouton.dataset.message;
-      afficher(modele);
+      afficher();
     });
   }
-  afficher(modele);
+  afficher();
 } catch (erreur) {
   $("erreur").hidden = false;
-  $("erreur").textContent = `Le modèle n'a pas pu être chargé (${erreur.message}). Rechargez la page.`;
+  $("erreur").textContent = `Les modèles n'ont pas pu être chargés (${erreur.message}). Rechargez la page.`;
 }
