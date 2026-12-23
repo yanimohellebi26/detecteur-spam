@@ -1,9 +1,11 @@
-// Appelé par test_web.py : lit {messages, mots} sur l'entrée standard, rend les résultats de la version JavaScript.
+// Appelé par test_web.py et test_modele_recent.py : lit {messages, mots} sur l'entrée standard et rend les
+// résultats de la version JavaScript. Argument facultatif : le fichier de modèle, dans web/.
 import { readFileSync } from "node:fs";
 
 import { analyser, charger, racine } from "../web/detecteur.mjs";
 
-const modele = charger(JSON.parse(readFileSync(new URL("../web/modele.json", import.meta.url), "utf8")));
+const fichier = process.argv[2] ?? "modele.json";
+const modele = charger(JSON.parse(readFileSync(new URL(`../web/${fichier}`, import.meta.url), "utf8")));
 const { messages, mots } = JSON.parse(readFileSync(0, "utf8"));
 
 const predictions = messages.map((message) => {

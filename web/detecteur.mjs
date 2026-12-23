@@ -1,4 +1,4 @@
-// Le modèle du projet, réécrit pour le navigateur : aucun message n'est envoyé à un serveur.
+// Les deux modèles du projet, réécrits pour le navigateur : aucun message n'est envoyé à un serveur.
 // tests/test_web.py vérifie que P(spam), le verdict et les racines sont ceux de la version Python.
 
 const VOYELLES = "aeiouy";
@@ -155,20 +155,53 @@ const LIEN = new RegExp(
   "g",
 );
 
-/** Prépare le modèle exporté par exporter_web.py. */
+// Mêmes expressions que modele_recent.BALISES et EFFACES (les mots de temps viennent du modèle exporté)
+const BALISES = /<[A-Za-z_]+>|\[_[A-Za-z_]+_\]/g;
+const EFFACES = [
+  /[a-z0-9._%+-]+@[a-z0-9.-]+/g,
+  /(?:https?:|www\.)[^ \t\r\n]*/g,
+  /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|co|uk|fr|ly|info|biz|io|mobi)\b(?:\/[^ \t\r\n]*)?/g,
+  /\[(?:link|url|lien)\]/g,
+  /[a-z0-9]*[0-9][a-z0-9]*/g,
+  /\baujourd[^\n]?hui\b/g,
+];
+const enEspaces = (s) => " ".repeat(s.length);
+
+/** Prépare un modèle exporté par exporter_web.py (2011) ou modele_recent.py (récent). */
 export function charger(json) {
-  return { ...json, traits: new Map(Object.entries(json.traits)), motsVides: new Set(json.mots_vides) };
+  return {
+    ...json,
+    traits: new Map(Object.entries(json.traits)),
+    motsVides: new Set(json.mots_vides),
+    effaces: json.preparation === "recent"
+      ? [...EFFACES, new RegExp(`\\b(?:${json.mots_effaces.join("|")})\\b`, "g")] : null,
+  };
 }
 
-/**
- * Analyse un message.
- * `mots` donne, pour chaque mot du texte, sa position et son poids : la somme des poids et de la
- * constante du modèle est le score dont on tire P(spam). Le poids d'une paire de mots est partagé en deux.
- */
-export function analyser(texte, modele) {
+/** Minuscules sans accents, longueur inchangée : les positions restent celles du message. */
+function plier(texte) {
+  let resultat = "";
+  for (const c of texte) {
+    const nu = c.normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
+    resultat += nu.length === c.length ? nu : c;
+  }
+  return resultat;
+}
+
+/** Mots du message pour le modèle récent : ce que les balises des corpus peuvent cacher est effacé. */
+function motsRecents(texte, modele) {
+  const plie = plier(texte.replace(BALISES, enEspaces));
+  const prepare = modele.effaces.reduce((s, motif) => s.replace(motif, enEspaces), plie);
+  return [...prepare.matchAll(/[a-z]{2,}/g)].map((m) => ({
+    debut: m.index, fin: m.index + m[0].length, racine: m[0], vide: false, dansLien: false,
+    connu: modele.traits.has(m[0]), poids: 0,
+  }));
+}
+
+function mots2011(texte, modele) {
   const minuscules = texte.toLowerCase();
   const liens = [...minuscules.matchAll(LIEN)].map((m) => [m.index, m.index + m[0].length]);
-  const mots = [...minuscules.matchAll(/[a-z]+/g)].map((m) => {
+  return [...minuscules.matchAll(/[a-z]+/g)].map((m) => {
     const vide = modele.motsVides.has(m[0]);
     const base = vide ? m[0] : racine(m[0]);
     return {
@@ -181,6 +214,16 @@ export function analyser(texte, modele) {
       poids: 0,
     };
   });
+}
+
+/**
+ * Analyse un message. `texte`, dans le résultat, est celui auquel se rapportent les positions des mots.
+ * `mots` donne, pour chaque mot du texte, sa position et son poids : la somme des poids et de la
+ * constante du modèle est le score dont on tire P(spam). Le poids d'une paire de mots est partagé en deux.
+ */
+export function analyser(texte, modele) {
+  if (modele.effaces) texte = texte.normalize("NFC");
+  const mots = modele.effaces ? motsRecents(texte, modele) : mots2011(texte, modele);
 
   // TF-IDF : mots d'au moins deux lettres et paires de mots voisins, normalisés (L2)
   const jetons = mots.filter((m) => !m.vide && m.racine.length > 1 && !modele.motsVides.has(m.racine));
@@ -214,5 +257,5 @@ export function analyser(texte, modele) {
   else if (pSpam >= modele.seuil) verdict = "spam";
   else if (couverture < modele.couverture_min) verdict = "indéterminé";
 
-  return { verdict, pSpam, score, couverture, mots };
+  return { verdict, pSpam, score, couverture, mots, texte };
 }

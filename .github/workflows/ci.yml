@@ -43,3 +43,31 @@ jobs:
         run: |
           python choisir_seuils.py
           python comparer_modeles.py
+
+  modele-recent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Corpus externes (15 Mo)
+        uses: actions/cache@v4
+        with:
+          path: donnees_externes
+          key: corpus-${{ hashFiles('sources.py') }}
+
+      - name: Dépendances
+        run: |
+          pip install -r requirements-dev.txt
+          python -m nltk.downloader -q stopwords
+
+      - name: Le modèle publié se reproduit, comparaison au modèle de 2011
+        run: python modele_recent.py --verifier
+
+      - name: Séparation dans le temps, quasi-doublons, parité avec la page
+        run: pytest -q tests/test_modele_recent.py

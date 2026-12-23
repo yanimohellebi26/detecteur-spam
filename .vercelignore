@@ -1,0 +1,13 @@
+.env
+.env.*
+**/.env
+**/.env.*
+.venv
+.travail
+donnees_externes
+*.joblib
+*.log
+PLAN_PORTFOLIO.md
+__pycache__
+.pytest_cache
+.ruff_cache

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Détecteur de spam SMS : essayer le modèle</title>
-<meta name="description" content="Collez un SMS en anglais : le modèle s'exécute dans votre navigateur et montre les mots qui ont pesé.">
+<title>Détecteur de spam SMS : essayer deux modèles</title>
+<meta name="description" content="Collez un SMS en français ou en anglais : deux modèles s'exécutent dans votre navigateur et montrent les mots qui ont pesé.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 5h24v17H14l-7 6v-6H4z' fill='%23b3261e'/></svg>">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,46 +12,68 @@
 <main>
   <header>
     <h1>Ce SMS est-il un spam&nbsp;?</h1>
-    <p>Collez un message en anglais. Le modèle s'exécute dans votre navigateur : rien n'est envoyé à un serveur.</p>
+    <p>Collez un message en français ou en anglais. Deux modèles le lisent dans votre navigateur : rien n'est envoyé à un serveur.</p>
   </header>
 
   <label for="message">Votre message</label>
-  <textarea id="message" rows="4" maxlength="2000" spellcheck="false" autocomplete="off">Congratulations! You have won a £500 shopping voucher. Text WIN to 80888 to claim your prize now</textarea>
+  <textarea id="message" rows="3" maxlength="2000" spellcheck="false" autocomplete="off">Votre colis est en attente, merci de régler 1,99 € de frais de livraison sur ce lien</textarea>
 
   <div class="exemples" role="group" aria-label="Exemples de messages">
+    <button type="button" data-message="Votre colis est en attente, merci de régler 1,99 € de frais de livraison sur ce lien">Faux colis</button>
+    <button type="button" data-message="URGENT! Your account has been suspended. Call 0800 123 456 to verify your details">Compte suspendu</button>
     <button type="button" data-message="Congratulations! You have won a £500 shopping voucher. Text WIN to 80888 to claim your prize now">Faux gain</button>
-    <button type="button" data-message="Hey, are we still meeting for lunch tomorrow at noon?">Déjeuner</button>
-    <button type="button" data-message="URGENT! Your account has been suspended. Call 0800 123 456 to verify your details">Arnaque manquée</button>
-    <button type="button" data-message="Votre compte bancaire est bloqué, cliquez sur ce lien pour confirmer votre identité">En français</button>
+    <button type="button" data-message="On mange ensemble demain midi ? Je passe te prendre à la fac">Déjeuner</button>
+    <button type="button" data-message="Votre colis arrivera demain entre 9 h et 12 h. Merci de votre confiance.">Avis ordinaire, signalé à tort</button>
     <button type="button" data-message="http://bit.ly/x">Lien seul</button>
   </div>
 
-  <section id="resultat" aria-labelledby="verdict" hidden>
-    <div role="status">
-      <h2 id="verdict"></h2>
-      <p id="explication"></p>
-    </div>
-
-    <div class="jauge" aria-hidden="true">
-      <div class="piste"><span id="niveau"></span><i id="repere"></i></div>
-      <div class="graduation"><span>0&nbsp;%</span><span id="libelle-seuil"></span><span>100&nbsp;%</span></div>
-    </div>
-
-    <h3>Ce que le modèle a lu</h3>
-    <p id="annote" class="bulle"></p>
-    <ul class="legende">
-      <li><mark class="spam">vers spam</mark></li>
-      <li><mark class="ham">vers légitime</mark></li>
-      <li><span class="inconnu">mot inconnu</span></li>
-    </ul>
-    <p id="principaux"></p>
-  </section>
+  <p id="annonce" class="hors-ecran" role="status"></p>
+  <div id="resultats" hidden></div>
   <p id="erreur" role="alert" hidden></p>
 
+  <template id="panneau">
+    <section class="panneau">
+      <h2 class="nom"></h2>
+      <p class="origine"></p>
+      <p class="verdict"></p>
+      <div class="jauge" aria-hidden="true">
+        <div class="piste"><span class="niveau"></span><i class="repere"></i></div>
+        <div class="graduation"><span class="libelle-seuil"></span></div>
+      </div>
+      <p class="explication"></p>
+      <p class="bulle"></p>
+      <p class="principaux"></p>
+    </section>
+  </template>
+
+  <ul class="legende" aria-label="Légende" hidden>
+    <li><mark class="spam">vers spam</mark></li>
+    <li><mark class="ham">vers légitime</mark></li>
+    <li><span class="inconnu">mot inconnu du modèle</span></li>
+  </ul>
+
+  <section class="mesures">
+    <h2>Mesures sur des arnaques de 2022 à 2024</h2>
+    <p>Aucun des deux modèles n'a vu ces messages, plus récents que ceux qui ont servi à les entraîner.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Langue et modèle</th><th scope="col">Arnaques repérées</th><th scope="col">Conversations signalées à tort</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Anglais, récent</th><td>77&nbsp;%</td><td>0,8&nbsp;%</td></tr>
+        <tr><th scope="row">Anglais, 2011</th><td>8&nbsp;%</td><td>0,5&nbsp;%</td></tr>
+        <tr><th scope="row">Français, récent</th><td>69&nbsp;%</td><td>0,1&nbsp;%</td></tr>
+        <tr><th scope="row">Français, 2011</th><td>4&nbsp;%</td><td>0,3&nbsp;%</td></tr>
+      </tbody>
+    </table>
+    <p>Le français n'est mesuré que sur 49 arnaques : l'intervalle de confiance à 95&nbsp;% va de 56 à 81&nbsp;%.</p>
+    <p>Les messages légitimes du test sont des conversations. Les vrais avis de banque, de livraison ou de rendez-vous ne sont pas mesurés, et le modèle récent en signale à tort, comme dans l'exemple ci-dessus. C'est une démonstration, pas une protection.</p>
+  </section>
+
   <footer>
-    <h3>À savoir</h3>
-    <p>Le modèle (TF-IDF et régression logistique) a appris sur des SMS anglais publiés en 2011. Sur du smishing anglais récent, il ne repère qu'environ un message sur dix : c'est une démonstration, pas une protection.</p>
-    <p><a href="https://github.com/yanimohellebi26/detecteur-spam">Code et mesures sur GitHub</a> · <a href="https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb">Notebook Colab</a></p>
+    <p><a href="https://github.com/yanimohellebi26/detecteur-spam">Code et mesures sur GitHub</a></p>
+    <p><a href="https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb">Notebook du modèle de 2011 dans Colab</a></p>
+    <p>Données : <a href="https://github.com/reportsmishing/Smishing-Dataset-IMC25">Smishing-Dataset-IMC25</a> et <a href="https://hdl.handle.net/11403/comere/cmr-88milsms">88milSMS</a> (CC BY 4.0), <a href="https://archive.ics.uci.edu/dataset/228/sms+spam+collection">SMS Spam Collection</a>.</p>
   </footer>
 </main>
 <script type="module" src="page.mjs"></script>
