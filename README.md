@@ -57,12 +57,16 @@ Moyenne ± écart-type sur les 25 plis. La règle à mots-clés déclare spam un
 
 ### Hors du corpus de 2011
 
-Le jeu de test vient du même corpus que l'entraînement. Sur des messages d'autres sources, sans réentraînement et avec les réglages du bot (`python evaluer_externe.py --sans-embeddings`), **le modèle s'effondre** :
+Le jeu de test vient du même corpus que l'entraînement. Sur des messages d'autres sources, sans réentraînement et avec les réglages du bot (`python evaluer_externe.py`), **le modèle s'effondre** :
 
-| Langue | Rappel (smishing) | Fausses alertes | Précision | F1 | AUC | Smishing « indéterminé » | Légitimes « indéterminés » |
-|---|---|---|---|---|---|---|---|
-| anglais | **0,099** | 0,003 | 0,791 | 0,176 | 0,925 | 0,018 | 0,029 |
-| français | **0,014** | 0,003 | 0,401 | 0,028 | 0,694 | 0,970 | 0,933 |
+| Langue | Modèle (seuil) | Rappel (smishing) | Fausses alertes | Précision | F1 | AUC | Smishing « indéterminé » | Légitimes « indéterminés » |
+|---|---|---|---|---|---|---|---|---|
+| anglais | TF-IDF, celui du bot (0,70) | **0,099** | 0,003 | 0,791 | 0,176 | 0,925 | 0,018 | 0,029 |
+| anglais | embeddings e5-small (0,86) | 0,423 | 0,000 | 0,993 | 0,594 | 0,980 | 0,000 | 0,000 |
+| français | TF-IDF, celui du bot (0,70) | **0,014** | 0,003 | 0,401 | 0,028 | 0,694 | 0,970 | 0,933 |
+| français | embeddings e5-small (0,86) | 0,429 | 0,001 | 0,976 | 0,596 | 0,973 | 0,000 | 0,000 |
+
+Le second modèle est entraîné sur les mêmes messages de 2011, en anglais seulement, mais lit chaque message à travers des embeddings multilingues. Il retrouve environ quatre arnaques sur dix dans les deux langues, sans fausses alertes supplémentaires. Il en laisse donc encore passer plus de la moitié, et le bot ne l'utilise pas.
 
 En anglais, le bot ne signale qu'une arnaque récente sur dix et répond « pas de signe de spam » à presque toutes les autres. Les probabilités gardent un certain ordre (AUC 0,925), mais presque toutes restent sous le seuil de 0,7, réglé sur les spams de 2011. En français, il répond « indéterminé » dans plus de 9 cas sur 10, ce qui est le comportement voulu. Le bot est donc une démonstration, pas une protection contre les arnaques actuelles.
 
@@ -221,7 +225,7 @@ pytest -q             # tests unitaires, garde-fous de performance, parité avec
 python test_model.py  # évaluation complète
 python choisir_seuils.py  # réglages du bot (entraînement seul)
 python comparer_modeles.py  # comparaison à des références simples
-python evaluer_externe.py --sans-embeddings  # autres corpus (télécharge 15 Mo)
+python evaluer_externe.py  # autres corpus, avec les embeddings (ajouter --sans-embeddings pour s'en passer)
 ```
 
 La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes, sauf la dernière, sous Python 3.11 et 3.13, et réentraîne le modèle récent (`python modele_recent.py --verifier`).
