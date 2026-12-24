@@ -56,3 +56,22 @@ def test_memes_probabilites_et_verdicts(comparaison):
 def test_les_poids_affiches_expliquent_le_score(comparaison):
     _, _, web, _ = comparaison
     assert max(p["ecartPoids"] for p in web["predictions"]) < 1e-9
+
+
+def test_un_message_de_quelques_mots_est_trop_court():
+    if shutil.which("node") is None:
+        pytest.skip("Node.js absent")
+    attendus = {
+        "Votre": True,
+        "Votre colis est arrivé": True,
+        "Votre http://exemple.fr/un-lien-avec-plusieurs-mots-dedans": True,
+        "Votre colis arrivera demain matin": False,
+        "http://bit.ly/x": False,  # aucun mot : la page le dit déjà
+        "": False,
+    }
+    sortie = subprocess.run(
+        ["node", str(Path(__file__).with_name("web_predictions.mjs"))],
+        input=json.dumps({"messages": list(attendus), "mots": []}),
+        capture_output=True, text=True, encoding="utf-8", check=True, timeout=60,
+    )
+    assert dict(zip(attendus, json.loads(sortie.stdout)["courts"], strict=True)) == attendus

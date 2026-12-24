@@ -216,6 +216,16 @@ function mots2011(texte, modele) {
   });
 }
 
+/** En dessous, un seul mot fréquent dans les arnaques (« Votre ») suffit à faire basculer la réponse. */
+export const MOTS_MIN = 5;
+
+/** Le message a des mots, mais trop peu pour être jugé. Les liens ne comptent pas. */
+export function tropCourt(texte) {
+  const sansLien = texte.toLowerCase().replace(LIEN, " ");
+  const nombre = (sansLien.match(/\p{L}[\p{L}\p{M}]+/gu) ?? []).length;
+  return nombre > 0 && nombre < MOTS_MIN;
+}
+
 /**
  * Analyse un message. `texte`, dans le résultat, est celui auquel se rapportent les positions des mots.
  * `mots` donne, pour chaque mot du texte, sa position et son poids : la somme des poids et de la

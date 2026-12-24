@@ -51,7 +51,7 @@ a { color: var(--ham); text-underline-offset: .2em; }
 
 [data-verdict="spam"] { --avis: var(--spam); }
 [data-verdict="ham"] { --avis: var(--ham); }
-[data-verdict="indéterminé"] { --avis: var(--doute); }
+[data-verdict="indéterminé"], [data-verdict="court"] { --avis: var(--doute); }
 
 /* La boîte de réception : les exemples, avec la réponse de chaque modèle */
 .boite { padding: 1.5rem 1.25rem 1rem; background: var(--boite); }
