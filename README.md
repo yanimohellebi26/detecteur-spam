@@ -6,9 +6,11 @@
 
 **Démo :** <https://detecteur-spam.vercel.app>
 
+[![Un SMS de faux colis annoté par les deux modèles : le récent répond « spam probable », celui de 2011 « indéterminé », avec un point d'interrogation sous chaque mot qu'il ne connaît pas](page_demo.png)](https://detecteur-spam.vercel.app)
+
 Classification **spam / ham** de messages courts par machine learning (TF-IDF + régression logistique), exposée par un **bot Telegram** et par une page web où il s'exécute dans le navigateur, à côté d'un second modèle, anglais et français, entraîné sur des arnaques récentes.
 
-- **Essayer sans compte :** la [page de démo](https://detecteur-spam.vercel.app) classe le SMS que vous collez avec les deux modèles et montre les mots qui ont pesé. Rien n'est envoyé à un serveur.
+- **Essayer sans compte :** la [page de démo](https://detecteur-spam.vercel.app) classe le SMS que vous collez avec les deux modèles. Le modèle récent annote chaque mot au-dessus, celui de 2011 en dessous. Rien n'est envoyé à un serveur.
 - **Voir l'analyse :** le notebook [`demo.ipynb`](demo.ipynb) s'affiche sur GitHub avec les sorties d'une exécution réelle (données, métriques, courbes, choix du seuil, erreurs du modèle). Il s'exécute aussi [dans Colab](https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb), avec un compte Google.
 
 ## Résultats
@@ -250,6 +252,7 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes, sauf la d
 ├── demo.ipynb            # Démo exécutable (Colab)
 ├── tests/                # Tests pytest
 ├── spam.csv              # SMS Spam Collection
+├── page_demo.png         # Capture de la page de démo
 ├── session_console.png   # Session du mode console
 ├── confusion_matrix.png  # Matrice de confusion
 └── roc_curve.png         # Courbe ROC
@@ -261,4 +264,4 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes, sauf la d
 
 ## Licence
 
-Code sous licence [MIT](LICENSE). Le jeu de données `spam.csv` (SMS Spam Collection) reste sous la licence de ses auteurs : voir sa [page sur l'UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/228/sms+spam+collection).
+Code sous licence [MIT](LICENSE). Le jeu de données `spam.csv` (SMS Spam Collection) reste sous la licence de ses auteurs : voir sa [page sur l'UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/228/sms+spam+collection). La police de la page, Radio Canada Big, est sous [licence OFL](web/radio-canada-big-OFL.txt).
