@@ -4,9 +4,9 @@
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![Ouvrir dans Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb)
 
-> **In English.** Is this text message spam? Two models written with scikit-learn read it in the browser and show which words weigh on the answer. On 1,012 held-out messages from the 2011 SMS Spam Collection, the first model reaches an F1 score of 0.864 on spam. An earlier version of this README announced 0.939: test messages had leaked into training, and the error is explained below. The second model learned from recent scams in English and French, and still flags some genuine bank or delivery messages. [Paste a message](https://detecteur-spam.vercel.app).
+> **In English.** Is this text message spam? Two models written with scikit-learn read it in the browser and show which words weigh on the answer. On 1,012 held-out messages from the 2011 SMS Spam Collection, the first model reaches an F1 score of 0.864 on spam. An earlier version of this README announced 0.939: test messages had leaked into training, and the error is explained below. The second model learned from recent scams in English and French, but it also flags 77% of the real bank alerts it was tested on. [Paste a message](https://detecteur-spam.vercel.app/en/).
 
-**Démo :** <https://detecteur-spam.vercel.app>
+**Démo :** <https://detecteur-spam.vercel.app> ([in English](https://detecteur-spam.vercel.app/en/))
 
 [![Un SMS de faux colis annoté par les deux modèles : le récent répond « spam probable », celui de 2011 « indéterminé », avec un point d'interrogation sous chaque mot qu'il ne connaît pas](page_demo.png)](https://detecteur-spam.vercel.app)
 
@@ -85,7 +85,7 @@ En anglais, le bot ne signale qu'une arnaque récente sur dix et répond « pas 
 
 - précision et F1 sont ramenés à 11,5 % de spams, la part du corpus d'entraînement, car les effectifs des deux sources sont arbitraires ;
 - le jeu de smishing rassemble des signalements du public : quelques messages légitimes s'y trouvent sans doute, et ses liens et numéros sont masqués, ce qui peut baisser un peu le rappel ;
-- les messages légitimes sont des conversations (celles de SAMSum ont été rédigées par des linguistes). Les fausses alertes sur de vrais avis de banque ou de livraison ne sont pas mesurées.
+- les messages légitimes sont des conversations (celles de SAMSum ont été rédigées par des linguistes). Les fausses alertes sur de vrais messages de banque et d'opérateur sont mesurées [plus bas](#fausses-alertes-sur-de-vrais-messages-de-service).
 
 ### Second modèle : arnaques récentes, anglais et français
 
@@ -100,7 +100,25 @@ En anglais, le bot ne signale qu'une arnaque récente sur dix et répond « pas 
 
 Entre crochets, l'intervalle de Wilson à 95 %. Les chiffres du modèle de 2011 diffèrent de ceux de la section précédente parce que le jeu de test est plus petit : il ne garde que les arnaques datées de 2022 à 2024.
 
-**Le modèle récent signale aussi de vrais messages de service.** Ses messages légitimes sont tous des conversations, il a donc appris à séparer un ton administratif d'un ton familier. Trois messages ordinaires écrits à la main pour l'essayer sont classés spam : un avis de livraison (« Votre colis arrivera demain entre 9 h et 12 h. Merci de votre confiance. », 0,98), une confirmation de rendez-vous chez le dentiste (0,96) et un avis de livraison en anglais (0,73). Le taux de fausses alertes sur les vrais avis de banque ou de livraison n'est pas mesuré, faute de corpus, et il est sans doute élevé. À l'inverse, « Hi mum, I lost my phone. This is my new number, can you send me money? » passe (0,17).
+À l'inverse des arnaques administratives, « Hi mum, I lost my phone. This is my new number, can you send me money? » passe (0,17).
+
+#### Fausses alertes sur de vrais messages de service
+
+**Le modèle récent signale à tort plus des trois quarts des vrais messages de banque ou d'opérateur.** Ses messages légitimes d'entraînement sont tous des conversations : il a appris à séparer un ton administratif d'un ton familier, et le faible taux de fausses alertes du tableau précédent ne vaut que pour les conversations.
+
+| Vrais messages de service, en anglais | Modèle | Évalués | Signalés à tort | Indéterminés |
+|---|---|---|---|---|
+| banques | 2011 | 137 | 0,058 [0,030 ; 0,111] | 0,467 |
+| banques | **récent** | 137 | **0,766** [0,689 ; 0,829] | 0,029 |
+| opérateurs téléphoniques | 2011 | 143 | 0,308 [0,238 ; 0,388] | 0,014 |
+| opérateurs téléphoniques | **récent** | 143 | **0,825** [0,755 ; 0,879] | 0,007 |
+
+Ces messages viennent d'[ExAIS_SMS](https://github.com/AbayomiAlli/SMS-Spam-Dataset) (Onashoga et al., 2015), des SMS reçus par 20 personnes d'une université nigériane. Sont gardés ceux que les auteurs ont étiquetés légitimes et dont l'expéditeur est une banque ou un opérateur (liste dans `sources.py`, fixée avant de regarder les prédictions), un seul par texte préparé.
+
+- Le corpus date surtout de 2013 et 2014 et vient d'un seul pays. Peu d'expéditeurs y reviennent souvent, avec des messages répétitifs : les intervalles sont donc trop étroits.
+- Parmi les messages d'opérateur, certains sont des publicités, que d'autres auraient pu étiqueter spam.
+- Aucun équivalent français n'a été trouvé : une recherche par mots-clés dans 88milSMS n'a donné aucun message de service. Des messages écrits à la main vont dans le même sens : un avis de livraison (« Votre colis arrivera demain entre 9 h et 12 h. Merci de votre confiance. ») obtient 0,98 et une confirmation de rendez-vous chez le dentiste 0,96.
+- Le défaut n'est pas corrigé. Il faudrait entraîner le modèle sur de vrais messages de service, or ExAIS_SMS ne déclare pas de licence et ne couvre pas le français. Il ne sert donc qu'à la mesure.
 
 Séparation :
 
@@ -208,7 +226,7 @@ Le jeton peut aussi être placé dans un fichier `.env` (ignoré par git) sur le
 ```bash
 # Régénérer le modèle de la page web après un changement du modèle, puis l'essayer sur http://localhost:8000
 python exporter_web.py    # modèle de 2011
-python modele_recent.py   # modèle récent (télécharge 15 Mo)
+python modele_recent.py   # modèle récent (télécharge 15 Mo de corpus)
 python -m http.server -d web
 ```
 

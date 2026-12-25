@@ -30,7 +30,7 @@ from sklearn.model_selection import GroupShuffleSplit, StratifiedKFold, train_te
 from sklearn.pipeline import Pipeline
 from threadpoolctl import threadpool_limits
 
-from sources import charger_88milsms, charger_samsum, charger_smishing_date
+from sources import charger_88milsms, charger_exais_service, charger_samsum, charger_smishing_date
 
 GRAINE = 42
 SORTIE = Path(__file__).resolve().parent / "web" / "modele-recent.json"
@@ -169,6 +169,13 @@ def charger_jeux():
     return train, test, sms_test, bilan
 
 
+def charger_service():
+    """Vrais messages de banque et d'opérateur, jamais vus à l'entraînement, un seul par texte préparé."""
+    sms = charger_exais_service()
+    return pd.concat([tableau(sms.loc[sms["genre"] == genre, "message"], 0, "anglais", genre)
+                      for genre in ("banque", "opérateur")]).drop_duplicates("cle").reset_index(drop=True)
+
+
 # --- Modèle --------------------------------------------------------------------------------------
 def creer_pipeline():
     return Pipeline([
@@ -277,6 +284,17 @@ def comparer(test, resultats):
                   f"| {fr((s == 'indéterminé').mean())} | {fr((h == 'indéterminé').mean())} |")
 
 
+def comparer_service(service, resultats):
+    print("\n| Vrais messages de service, anglais | Modèle | Évalués | Signalés à tort | Indéterminés |")
+    print("|---|---|---|---|---|")
+    for genre in service["source"].unique():
+        ici = (service["source"] == genre).to_numpy()
+        for nom, (_, verdict) in resultats.items():
+            v = verdict[ici]
+            print(f"| {genre} | {nom} | {len(v)} | {intervalle((v == 'spam').sum(), len(v))} "
+                  f"| {fr((v == 'indéterminé').mean())} |")
+
+
 def controler_source(train, sms_test):
     """Le modèle lit-il le contenu, ou reconnaît-il le corpus d'origine ?
 
@@ -319,6 +337,11 @@ def main():
     resultats = {} if args.sans_2011 else {"2011": verdicts_2011(test)}
     resultats["récent"] = verdicts_recents(modele, seuil, limite, test)
     comparer(test, resultats)
+
+    service = charger_service()
+    resultats = {} if args.sans_2011 else {"2011": verdicts_2011(service)}
+    resultats["récent"] = verdicts_recents(modele, seuil, limite, service)
+    comparer_service(service, resultats)
 
     print(f"\nContrôle de la source : AUC {fr(controler_source(train, sms_test))} sur le corpus de 2011, "
           f"sans aucun spam de 2011 à l'entraînement")
