@@ -1,29 +1,13 @@
 import { analyser, charger, MOTS_MIN, tropCourt } from "./detecteur.mjs";
+import { TEXTES } from "./textes.mjs";
 
 const $ = (id) => document.getElementById(id);
-const pourcent = (valeur) => `${Math.round(valeur * 100)}\u00a0%`;
+const T = TEXTES[document.documentElement.lang];
 const POIDS_VISIBLE = 0.05;
-const TITRES = { spam: "Spam probable", ham: "Pas de signe de spam", "indéterminé": "Indéterminé", court: "Trop court pour juger" };
 const SIGNES = { spam: "signe-spam", ham: "signe-ham", "indéterminé": "signe-doute", court: "signe-doute" };
 const LECTEURS = [
-  {
-    fichier: "modele-recent.json",
-    place: "lecteur-recent",
-    cote: "haut",
-    nom: "Modèle récent",
-    origine: "appris sur des arnaques de 2017 à 2021, anglais et français",
-    siSpam: "Il signale aussi de vrais avis de banque ou de livraison.",
-    siInconnu: "Il ne se prononce pas.",
-  },
-  {
-    fichier: "modele.json",
-    place: "lecteur-2011",
-    cote: "bas",
-    nom: "Modèle de 2011",
-    origine: "appris sur des SMS anglais publiés en 2011",
-    siSpam: "",
-    siInconnu: "Il ne lit que l'anglais et ne se prononce pas.",
-  },
+  { fichier: "modele-recent.json", place: "lecteur-recent", cote: "haut", ...T.recent },
+  { fichier: "modele.json", place: "lecteur-2011", cote: "bas", ...T[2011] },
 ];
 
 /** Les marques d'un modèle sur les mots affichés. Les deux modèles ne découpent pas le texte pareil
@@ -79,29 +63,29 @@ function resumer({ texte, mots }) {
   const spam = tries.filter(([, poids]) => poids > 0).slice(0, 4).map(([mot]) => mot);
   const ham = tries.filter(([, poids]) => poids < 0).reverse().slice(0, 4).map(([mot]) => mot);
   const phrases = [];
-  if (spam.length) phrases.push(`Vers spam\u00a0: ${spam.join(", ")}.`);
-  if (ham.length) phrases.push(`Vers légitime\u00a0: ${ham.join(", ")}.`);
+  if (spam.length) phrases.push(T.versSpam(spam.join(", ")));
+  if (ham.length) phrases.push(T.versHam(ham.join(", ")));
   return phrases.join(" ");
 }
 
 /** Ce que montre la jauge : la probabilité, ou la part de mots connus quand c'est elle qui empêche de répondre. */
 function mesurer({ verdict, pSpam, couverture }, modele) {
-  if (verdict === "court") return { chiffre: `Il faut au moins ${MOTS_MIN} mots`, niveau: 0, repere: 0 };
-  if (couverture === null) return { chiffre: "Aucun mot à lire", niveau: 0, repere: modele.couverture_min };
+  if (verdict === "court") return { chiffre: T.minimumDeMots(MOTS_MIN), niveau: 0, repere: 0 };
+  if (couverture === null) return { chiffre: T.aucunMot, niveau: 0, repere: modele.couverture_min };
   if (verdict === "indéterminé") {
     return {
-      chiffre: `Mots connus ${pourcent(couverture)}, minimum ${pourcent(modele.couverture_min)}`,
+      chiffre: T.motsConnus(T.pourcent(couverture), T.pourcent(modele.couverture_min)),
       niveau: couverture, repere: modele.couverture_min,
     };
   }
-  return { chiffre: `Probabilité de spam ${pourcent(pSpam)}, seuil ${pourcent(modele.seuil)}`, niveau: pSpam, repere: modele.seuil };
+  return { chiffre: T.probabilite(T.pourcent(pSpam), T.pourcent(modele.seuil)), niveau: pSpam, repere: modele.seuil };
 }
 
 function raisons(resultat, modele) {
-  if (resultat.verdict === "court") return "Sur si peu de mots, sa réponse ne voudrait rien dire.";
-  if (resultat.couverture === null) return "Un lien, des chiffres ou des émojis ne suffisent pas pour répondre.";
+  if (resultat.verdict === "court") return T.siCourt;
+  if (resultat.couverture === null) return T.siSansMot;
   if (resultat.verdict === "indéterminé") return modele.siInconnu;
-  const reserve = resultat.verdict === "spam" ? modele.siSpam : "Ce n'est pas une garantie.";
+  const reserve = resultat.verdict === "spam" ? modele.siSpam : T.siHam;
   return `${resumer(resultat)} ${reserve}`.trim();
 }
 
@@ -116,7 +100,7 @@ function installer(lecteur) {
     const { chiffre, niveau, repere } = mesurer(resultat, modele);
     bloc.dataset.verdict = resultat.verdict;
     bloc.querySelector("use").setAttribute("href", `#${SIGNES[resultat.verdict]}`);
-    q("verdict").textContent = TITRES[resultat.verdict];
+    q("verdict").textContent = T.titres[resultat.verdict];
     q("chiffre").textContent = chiffre;
     q("jauge").hidden = resultat.couverture === null || resultat.verdict === "court";
     q("niveau").style.width = `${niveau * 100}%`;
@@ -130,7 +114,7 @@ function signe(verdict, nom) {
   boite.className = "avis";
   boite.dataset.verdict = verdict;
   boite.innerHTML = `<svg aria-hidden="true"><use href="#${SIGNES[verdict]}"/></svg><span class="hors-ecran"></span>`;
-  boite.lastElementChild.textContent = `${nom} : ${TITRES[verdict]}.`;
+  boite.lastElementChild.textContent = T.avis(nom, T.titres[verdict]);
   return boite;
 }
 
@@ -143,13 +127,14 @@ for (const bouton of boutons) {
   const apercu = document.createElement("span");
   apercu.className = "apercu";
   apercu.textContent = bouton.dataset.message;
+  apercu.lang = bouton.dataset.langue;
   bouton.replaceChildren(nom, apercu);
   bouton.disabled = true;
 }
 
 try {
   const modeles = await Promise.all(LECTEURS.map(async (lecteur) => {
-    const reponse = await fetch(lecteur.fichier);
+    const reponse = await fetch(new URL(lecteur.fichier, import.meta.url));
     if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
     return { ...charger(await reponse.json()), ...lecteur };
   }));
@@ -168,11 +153,13 @@ try {
     $("sms").replaceChildren(...annoter(texte, resultats));
     $("sms").parentElement.dataset.longueur = texte.length > 240 ? "longue" : texte.length > 110 ? "moyenne" : "courte";
     $("sms").classList.toggle("anime", anime);
-    $("objet").textContent = saisi ? "Votre message" : choisi.querySelector(".titre").textContent;
+    if (saisi) $("sms").removeAttribute("lang");
+    else $("sms").lang = choisi.dataset.langue;
+    $("objet").textContent = saisi ? T.votreMessage : choisi.querySelector(".titre").textContent;
     $("accord").textContent = resultats[0].verdict === "court"
-      ? "Collez le SMS en entier pour avoir une réponse."
-      : resultats[0].verdict === resultats[1].verdict ? "Les deux modèles donnent la même réponse." : "Les deux modèles ne sont pas d'accord.";
-    $("annonce").textContent = LECTEURS.map(({ nom }, i) => `${nom} : ${TITRES[resultats[i].verdict]}.`).join(" ");
+      ? T.collerEntier
+      : resultats[0].verdict === resultats[1].verdict ? T.accord : T.desaccord;
+    $("annonce").textContent = LECTEURS.map(({ nom }, i) => T.avis(nom, T.titres[resultats[i].verdict])).join(" ");
     $("effacer").hidden = $("message").value === "";
     for (const bouton of boutons) bouton.setAttribute("aria-pressed", String(!saisi && bouton === choisi));
   };
@@ -193,11 +180,21 @@ try {
     afficher(false);
     $("message").focus();
   });
+  // Le message en cours suit le visiteur quand il change de langue, sans quitter son navigateur.
+  $("langue").addEventListener("click", () => {
+    sessionStorage.setItem("message", JSON.stringify({ saisi: $("message").value, exemple: choisi.dataset.message }));
+  });
+  const suivi = JSON.parse(sessionStorage.getItem("message") ?? "null");
+  sessionStorage.removeItem("message");
+  if (suivi) {
+    choisi = boutons.find((bouton) => bouton.dataset.message === suivi.exemple) ?? choisi;
+    $("message").value = suivi.saisi;
+  }
   delete $("lecture").dataset.attente;
   afficher(true);
 } catch (erreur) {
   $("lecture").hidden = true;
   $("message").closest(".saisie").hidden = true;
   $("erreur").hidden = false;
-  $("erreur").textContent = `Les modèles n'ont pas pu être chargés (${erreur.message}). Rechargez la page.`;
+  $("erreur").textContent = T.panne(erreur.message);
 }

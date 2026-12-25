@@ -75,3 +75,28 @@ def test_un_message_de_quelques_mots_est_trop_court():
         capture_output=True, text=True, encoding="utf-8", check=True, timeout=60,
     )
     assert dict(zip(attendus, json.loads(sortie.stdout)["courts"], strict=True)) == attendus
+
+
+def test_les_deux_langues_ont_la_meme_page():
+    web = Path(__file__).resolve().parent.parent / "web"
+    fr, en = ((web / nom).read_text(encoding="utf-8") for nom in ("index.html", "en/index.html"))
+    for motif in (r'\bid="([^"]+)"', r'\bclass="([^"]+)"', r'--part:(\d+)%'):
+        assert sorted(set(re.findall(motif, fr)) - {"insecable"}) == sorted(set(re.findall(motif, en))), motif
+    exemples = [sorted(re.findall(r'data-message="([^"]+)"', page)) for page in (fr, en)]
+    assert len(exemples[0]) == 6 and exemples[0] == exemples[1]
+    mesures = [re.findall(r"<td>([\d.]+)%", page.replace("&nbsp;", "").replace(",", ".")) for page in (fr, en)]
+    assert len(mesures[0]) == 6 and mesures[0] == mesures[1]
+
+
+def test_les_deux_langues_ont_les_memes_phrases():
+    if shutil.which("node") is None:
+        pytest.skip("Node.js absent")
+    adresse = (Path(__file__).resolve().parent.parent / "web" / "textes.mjs").as_uri()
+    script = (f'import {{ TEXTES }} from "{adresse}";'
+              "const cles = (o) => Object.entries(o).flatMap(([c, v]) => typeof v === 'object'"
+              " ? cles(v).map((d) => c + '.' + d) : [c + ':' + typeof v]).sort();"
+              "console.log(JSON.stringify([cles(TEXTES.fr), cles(TEXTES.en)]));")
+    sortie = subprocess.run(["node", "--input-type=module", "-e", script],
+                            capture_output=True, text=True, encoding="utf-8", check=True, timeout=60)
+    fr, en = json.loads(sortie.stdout)
+    assert fr == en and len(fr) > 20
