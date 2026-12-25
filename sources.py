@@ -6,7 +6,9 @@ Fichiers placés dans donnees_externes/ (ignoré par git) :
 - légitimes en français : 88milSMS (Panckhurst et al., 2016), CC BY 4.0, SMS authentiques de 2011 ;
 - légitimes en anglais : SAMSum, partie test (Gliwa et al., 2019), CC BY-NC-ND 4.0, messages de
   messagerie rédigés par des linguistes : ils ne servent qu'à l'évaluation, jamais à l'entraînement.
-  Le NUS SMS Corpus est écarté : la SMS Spam Collection en vient.
+  Le NUS SMS Corpus est écarté : la SMS Spam Collection en vient ;
+- messages de service en anglais : ExAIS_SMS (Onashoga et al., 2015), SMS reçus par 20 personnes au Nigeria. Le
+  dépôt ne déclare pas de licence : le jeu ne sert qu'à l'évaluation et n'est ni redistribué ni appris.
 """
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -23,6 +25,8 @@ SOURCES = {
                           "dataset/final_dataset_output.csv",
     "88milsms.zip": "https://hdl.handle.net/11403/comere/cmr-88milsms/cmr-88milsms-tei-v1.zip",
     "samsum_test.csv": f"{HF}/datasets/knkarthick/samsum/resolve/main/test.csv",
+    "exais_sms.zip": "https://raw.githubusercontent.com/AbayomiAlli/SMS-Spam-Dataset/"
+                     "228408132fe5ab4edd884e8111c693bc1eabe385/ExAIS_SMS%20Spam%20Dataset.zip",
     "e5_model.onnx": f"{E5}/model.onnx",
     "e5_tokenizer.json": f"{E5}/tokenizer.json",
 }
@@ -68,6 +72,29 @@ def charger_88milsms(avec_auteur=False):
     if avec_auteur:
         return pd.DataFrame({"message": messages, "auteur": [post.get("who") for post in posts]})
     return messages
+
+
+# Expéditeurs d'ExAIS_SMS dont les messages sont automatiques, choisis avant de regarder la moindre prédiction
+EXPEDITEURS_SERVICE = {
+    "banque": {"GTBANK", "FIRSTBANK", "ZENITHBANK", "DIAMOND", "ACCESS BANK"},
+    "opérateur": {"AIRTEL", "AIRTEL NG", "AIRTELNG", "AIRTEL TALK", "AIRTELERC", "ETISALAT", "EXTRACREDIT", "MTN VTU",
+                  "MTN-DATA", "MTN BACKUP"},
+}
+
+
+def charger_exais_service():
+    """SMS reçus d'une banque ou d'un opérateur et étiquetés légitimes par les auteurs du corpus."""
+    lignes = []
+    with zipfile.ZipFile(fichier("exais_sms.zip")) as archive:
+        for nom in sorted(n for n in archive.namelist() if n.endswith(".csv")):
+            for ligne in archive.read(nom).decode("cp1252", "replace").splitlines():
+                champs = ligne.split(",", 7)  # le texte, en dernier, contient des virgules sans guillemets
+                if len(champs) < 8 or champs[1] != "receive" or champs[6].strip().upper() != "HAM":
+                    continue
+                for genre, expediteurs in EXPEDITEURS_SERVICE.items():
+                    if champs[2].strip().upper() in expediteurs:
+                        lignes.append((champs[7].rstrip(", ").strip(), genre))
+    return pd.DataFrame(lignes, columns=["message", "genre"])
 
 
 def charger_samsum():

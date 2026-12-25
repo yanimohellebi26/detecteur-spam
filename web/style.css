@@ -56,6 +56,7 @@ a { color: var(--ham); text-underline-offset: .2em; }
 /* La boîte de réception : les exemples, avec la réponse de chaque modèle */
 .boite { padding: 1.5rem 1.25rem 1rem; background: var(--boite); }
 h1 { font-size: 1.75rem; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; margin-bottom: .75rem; text-wrap: balance; }
+#langue { display: block; width: fit-content; margin: -.75rem 0 .5rem auto; padding: .65rem 0; font-size: .9375rem; }
 .insecable { white-space: nowrap; }
 .boite > p { color: var(--discret); font-size: .9375rem; max-width: 40rem; }
 .boite > p + p { margin-top: .5rem; }
@@ -217,6 +218,13 @@ footer p { padding: .35rem 0; }
   .mesures { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); padding: 4rem 3rem 4rem 2rem; }
   .mesures h2 { font-size: 1.75rem; }
   footer { display: flex; flex-wrap: wrap; gap: .25rem 2rem; }
+}
+
+/* Quatre colonnes de mesures sur un téléphone : le tableau se resserre */
+@media (max-width: 26rem) {
+  th, td { padding-right: .5rem; hyphens: auto; }
+  thead th { font-size: .8125rem; }
+  tbody { font-size: .9375rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

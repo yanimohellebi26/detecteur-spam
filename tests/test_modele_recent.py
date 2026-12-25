@@ -15,10 +15,12 @@ from modele_recent import (
     SORTIE,
     charger_exporte,
     charger_jeux,
+    charger_service,
     cle,
     couverture,
     ecarter_quasi_doublons,
     preparer,
+    verdicts_recents,
 )
 from sources import DONNEES
 
@@ -87,6 +89,16 @@ def test_separation_dans_le_temps_et_sans_quasi_doublon():
     for texte in arnaques_test["cle"].sample(150, random_state=0):
         a = suites(texte)
         assert max(len(a & b) / len(a | b) for b in connues) < QUASI_DOUBLON, texte
+
+
+@pytest.mark.skipif(not (DONNEES / "exais_sms.zip").exists(),
+                    reason="ExAIS_SMS non téléchargé (python modele_recent.py)")
+def test_fausses_alertes_publiees_sur_les_messages_de_service():
+    service = charger_service()
+    _, verdict = verdicts_recents(*charger_exporte(), service)
+    signales = pd.Series(verdict == "spam").groupby(service["source"]).agg(["sum", "size"])
+    assert signales.loc["banque"].tolist() == [105, 137]
+    assert signales.loc["opérateur"].tolist() == [118, 143]
 
 
 def test_poids_du_fichier():

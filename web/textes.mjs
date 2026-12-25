@@ -1,0 +1,66 @@
+// Les phrases écrites par page.mjs, dans les deux langues. Le texte fixe est dans index.html et en/index.html.
+const fr = {
+  pourcent: (valeur) => `${Math.round(valeur * 100)}\u00a0%`,
+  avis: (nom, verdict) => `${nom}\u00a0: ${verdict}.`,
+  titres: { spam: "Spam probable", ham: "Pas de signe de spam", "indéterminé": "Indéterminé", court: "Trop court pour juger" },
+  recent: {
+    nom: "Modèle récent",
+    origine: "appris sur des arnaques de 2017 à 2021, anglais et français",
+    siSpam: "Prudence\u00a0: il signale aussi 77\u00a0% des vraies alertes bancaires testées.",
+    siInconnu: "Il ne se prononce pas.",
+  },
+  2011: {
+    nom: "Modèle de 2011",
+    origine: "appris sur des SMS anglais publiés en 2011",
+    siSpam: "",
+    siInconnu: "Il ne lit que l'anglais et ne se prononce pas.",
+  },
+  versSpam: (mots) => `Vers spam\u00a0: ${mots}.`,
+  versHam: (mots) => `Vers légitime\u00a0: ${mots}.`,
+  minimumDeMots: (n) => `Il faut au moins ${n} mots`,
+  aucunMot: "Aucun mot à lire",
+  motsConnus: (part, minimum) => `Mots connus ${part}, minimum ${minimum}`,
+  probabilite: (p, seuil) => `Probabilité de spam ${p}, seuil ${seuil}`,
+  siCourt: "Sur si peu de mots, sa réponse ne voudrait rien dire.",
+  siSansMot: "Un lien, des chiffres ou des émojis ne suffisent pas pour répondre.",
+  siHam: "Ce n'est pas une garantie.",
+  votreMessage: "Votre message",
+  collerEntier: "Collez le SMS en entier pour avoir une réponse.",
+  accord: "Les deux modèles donnent la même réponse.",
+  desaccord: "Les deux modèles ne sont pas d'accord.",
+  panne: (detail) => `Les modèles n'ont pas pu être chargés (${detail}). Rechargez la page.`,
+};
+
+const en = {
+  pourcent: (valeur) => `${Math.round(valeur * 100)}%`,
+  avis: (nom, verdict) => `${nom}: ${verdict}.`,
+  titres: { spam: "Probably spam", ham: "No sign of spam", "indéterminé": "Undecided", court: "Too short to judge" },
+  recent: {
+    nom: "Recent model",
+    origine: "trained on scams from 2017 to 2021, English and French",
+    siSpam: "Careful: it also flags 77% of the real bank alerts tested.",
+    siInconnu: "It gives no answer.",
+  },
+  2011: {
+    nom: "2011 model",
+    origine: "trained on English texts published in 2011",
+    siSpam: "",
+    siInconnu: "It only reads English and gives no answer.",
+  },
+  versSpam: (mots) => `Towards spam: ${mots}.`,
+  versHam: (mots) => `Towards genuine: ${mots}.`,
+  minimumDeMots: (n) => `It needs at least ${n} words`,
+  aucunMot: "No words to read",
+  motsConnus: (part, minimum) => `Known words ${part}, minimum ${minimum}`,
+  probabilite: (p, seuil) => `Spam probability ${p}, threshold ${seuil}`,
+  siCourt: "With so few words, its answer would mean nothing.",
+  siSansMot: "A link, digits or emojis are not enough to answer.",
+  siHam: "This is not a guarantee.",
+  votreMessage: "Your message",
+  collerEntier: "Paste the whole text message to get an answer.",
+  accord: "The two models give the same answer.",
+  desaccord: "The two models disagree.",
+  panne: (detail) => `The models could not be loaded (${detail}). Reload the page.`,
+};
+
+export const TEXTES = { fr, en };
