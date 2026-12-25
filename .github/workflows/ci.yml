@@ -60,6 +60,7 @@ jobs:
         with:
           path: donnees_externes
           key: corpus-${{ hashFiles('sources.py') }}
+          restore-keys: corpus-  # une source ajoutée ne fait pas retélécharger les autres
 
       - name: Dépendances
         run: |
