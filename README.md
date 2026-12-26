@@ -4,7 +4,7 @@
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![Ouvrir dans Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb)
 
-> **In English.** Is this text message spam? Two models written with scikit-learn read it in the browser and show which words weigh on the answer. On 1,012 held-out messages from the 2011 SMS Spam Collection, the first model reaches an F1 score of 0.864 on spam. An earlier version of this README announced 0.939: test messages had leaked into training, and the error is explained below. The second model learned from recent scams in English and French, but it also flags 77% of the real bank alerts it was tested on. [Paste a message](https://detecteur-spam.vercel.app/en/).
+> **In English.** Is this text message spam? Two models written with scikit-learn read it in the browser and show which words weigh on the answer. On 1,012 held-out messages from the 2011 SMS Spam Collection, the first model reaches an F1 score of 0.864 on spam. An earlier version of this README announced 0.939: test messages had leaked into training, and the error is explained below. The second model learned from recent scams in English and French, but it still flags half of the real bank alerts it was tested on. [Paste a message](https://detecteur-spam.vercel.app/en/).
 
 **Démo :** <https://detecteur-spam.vercel.app>
 
@@ -94,31 +94,61 @@ En anglais, le bot ne signale qu'une arnaque récente sur dix et répond « pas 
 | Langue | Modèle | Rappel (arnaques 2022-2024) | Fausses alertes (conversations) | AUC | Arnaques « indéterminées » | Légitimes « indéterminés » |
 |---|---|---|---|---|---|---|
 | anglais | 2011 | 0,082 [0,064 ; 0,105] | 0,005 [0,003 ; 0,007] | 0,934 | 0,027 | 0,030 |
-| anglais | **récent** | **0,770** [0,736 ; 0,800] | 0,008 [0,006 ; 0,010] | 0,980 | 0,001 | 0,024 |
+| anglais | **récent** | **0,743** [0,708 ; 0,775] | 0,008 [0,006 ; 0,011] | 0,976 | 0,001 | 0,024 |
 | français | 2011 | 0,041 [0,011 ; 0,137] | 0,003 [0,002 ; 0,004] | 0,844 | 0,918 | 0,941 |
-| français | **récent** | **0,694** [0,555 ; 0,805] | 0,001 [0,000 ; 0,002] | 0,998 | 0,000 | 0,015 |
+| français | **récent** | **0,735** [0,597 ; 0,838] | 0,002 [0,001 ; 0,004] | 0,994 | 0,000 | 0,015 |
 
 Entre crochets, l'intervalle de Wilson à 95 %. Les chiffres du modèle de 2011 diffèrent de ceux de la section précédente parce que le jeu de test est plus petit : il ne garde que les arnaques datées de 2022 à 2024.
 
-À l'inverse des arnaques administratives, « Hi mum, I lost my phone. This is my new number, can you send me money? » passe (0,17).
+À l'inverse des arnaques administratives, « Hi mum, I lost my phone. This is my new number, can you send me money? » passe (0,24).
 
 #### Fausses alertes sur de vrais messages de service
 
-**Le modèle récent signale à tort plus des trois quarts des vrais messages de banque ou d'opérateur.** Ses messages légitimes d'entraînement sont tous des conversations : il a appris à séparer un ton administratif d'un ton familier, et le faible taux de fausses alertes du tableau précédent ne vaut que pour les conversations.
+**Le modèle récent signale encore à tort la moitié des vrais messages de banque, et quatre messages d'opérateur sur cinq.** Sa première version ne connaissait que des conversations parmi les messages légitimes : elle avait appris à séparer un ton administratif d'un ton familier. Il apprend maintenant aussi sur 296 messages de service (banque, livraison, rendez-vous, codes, factures).
 
-| Vrais messages de service, en anglais | Modèle | Évalués | Signalés à tort | Indéterminés |
+| Messages de service jamais appris | Évalués | Signalés à tort, avant | Signalés à tort, après | Modèle de 2011 |
 |---|---|---|---|---|
-| banques | 2011 | 137 | 0,058 [0,030 ; 0,111] | 0,467 |
-| banques | **récent** | 137 | **0,766** [0,689 ; 0,829] | 0,029 |
-| opérateurs téléphoniques | 2011 | 143 | 0,308 [0,238 ; 0,388] | 0,014 |
-| opérateurs téléphoniques | **récent** | 143 | **0,825** [0,755 ; 0,879] | 0,007 |
+| Vraies alertes de banques, anglais (ExAIS_SMS) | 137 | 105, soit 0,766 [0,689 ; 0,829] | **68**, soit **0,496** [0,414 ; 0,579] | 0,058 [0,030 ; 0,111] |
+| Vrais messages d'opérateurs, anglais (ExAIS_SMS) | 143 | 118, soit 0,825 [0,755 ; 0,879] | **115**, soit **0,804** [0,732 ; 0,861] | 0,308 [0,238 ; 0,388] |
+| SMS types de logiciels, français | 48 | 41, soit 0,854 [0,728 ; 0,928] | **22**, soit **0,458** [0,326 ; 0,597] | 0,021 [0,004 ; 0,109] |
+| SMS types de logiciels, anglais | 24 | 22, soit 0,917 [0,742 ; 0,977] | **12**, soit **0,500** [0,314 ; 0,686] | 0,083 [0,023 ; 0,258] |
 
-Ces messages viennent d'[ExAIS_SMS](https://github.com/AbayomiAlli/SMS-Spam-Dataset) (Onashoga et al., 2015), des SMS reçus par 20 personnes d'une université nigériane. Sont gardés ceux que les auteurs ont étiquetés légitimes et dont l'expéditeur est une banque ou un opérateur (liste dans `sources.py`, fixée avant de regarder les prédictions), un seul par texte préparé.
+Le modèle de 2011 ne se prononce pas sur 47 % des alertes bancaires ni sur 98 % des SMS types français.
 
-- Le corpus date surtout de 2013 et 2014 et vient d'un seul pays. Peu d'expéditeurs y reviennent souvent, avec des messages répétitifs : les intervalles sont donc trop étroits.
-- Parmi les messages d'opérateur, certains sont des publicités, que d'autres auraient pu étiqueter spam.
-- Aucun équivalent français n'a été trouvé : une recherche par mots-clés dans 88milSMS n'a donné aucun message de service. Des messages écrits à la main vont dans le même sens : un avis de livraison (« Votre colis arrivera demain entre 9 h et 12 h. Merci de votre confiance. ») obtient 0,98 et une confirmation de rendez-vous chez le dentiste 0,96.
-- Le défaut n'est pas corrigé. Il faudrait entraîner le modèle sur de vrais messages de service, or ExAIS_SMS ne déclare pas de licence et ne couvre pas le français. Il ne sert donc qu'à la mesure.
+Ce que la détection y perd ou y gagne, sur les mêmes arnaques de 2022 à 2024 :
+
+| Langue | Arnaques | Repérées, avant | Repérées, après | Conversations signalées à tort, avant | Après |
+|---|---|---|---|---|---|
+| anglais | 669 | 515 (0,770) | 497 (0,743) | 38 sur 4 980 | 42 sur 4 980 |
+| français | 49 | 34 (0,694) | 36 (0,735) | 5 sur 4 986 | 11 sur 4 986 |
+
+En anglais, 37 arnaques ne sont plus repérées et 19 le deviennent. Relever le seuil de l'ancien modèle n'aurait pas suffi : pour le même nombre d'arnaques repérées (497), il aurait encore signalé 102 alertes bancaires sur 137, contre 68. En français, un écart de deux arnaques sur 49 ne prouve rien.
+
+**D'où viennent les messages.** [`messages_service.csv`](messages_service.csv) contient 368 SMS types, trouvés dans le code de logiciels libres (licences MIT, Apache 2.0, BSD ou Unlicense) : modèles d'envoi d'applications de rendez-vous ou de livraison, et alertes bancaires anonymisées qui servent à tester des lecteurs de SMS. Chaque ligne garde son projet, sa licence et l'adresse du fichier. Les chiffres y sont remplacés par des zéros et les liens retirés.
+
+**Ce qui est mis de côté.** Chaque logiciel est en entier soit dans l'entraînement, soit dans le contrôle. La répartition vient de l'empreinte de son nom et a été fixée avant toute mesure ; un message de contrôle proche d'un message appris est retiré. Les banques anglaises de ce fichier vont toutes à l'entraînement, car le contrôle est ExAIS_SMS.
+
+**Les réglages** viennent de l'entraînement seul (`python modele_recent.py --regler`, moyenne de trois validations croisées, chaque banque ou logiciel restant dans un seul pli). La règle : signaler à tort le moins de messages de service possible, sans perdre plus de 5 points de rappel dans une langue. Elle donne aux messages de service 20 % du poids des légitimes, et multiplie par 4 celui des arnaques françaises, qui ne sont que 62.
+
+| Part des messages de service | Facteur, arnaques françaises | Rappel, anglais | Rappel, français | Service signalé à tort, anglais | Service signalé à tort, français |
+|---|---|---|---|---|---|
+| 0 | 1 | 0,867 | 0,909 | 0,902 | 0,837 |
+| 0,1 | 1 | 0,844 | 0,801 | 0,456 | 0,178 |
+| 0,1 | 2 | 0,843 | 0,849 | 0,449 | 0,215 |
+| 0,1 | 4 | 0,844 | 0,903 | 0,442 | 0,274 |
+| 0,2 | 1 | 0,828 | 0,780 | 0,321 | 0,148 |
+| 0,2 | 2 | 0,831 | 0,828 | 0,325 | 0,185 |
+| **0,2** | **4** | **0,830** | **0,876** | **0,324** | **0,215** |
+| 0,3 | 1 | 0,811 | 0,742 | 0,242 | 0,074 |
+| 0,3 | 2 | 0,814 | 0,817 | 0,242 | 0,170 |
+| 0,3 | 4 | 0,809 | 0,849 | 0,238 | 0,185 |
+
+Limites :
+
+- [ExAIS_SMS](https://github.com/AbayomiAlli/SMS-Spam-Dataset) (Onashoga et al., 2015) rassemble des SMS reçus par 20 personnes d'une université nigériane, surtout en 2013 et 2014. Sont gardés ceux que les auteurs ont étiquetés légitimes et dont l'expéditeur est une banque ou un opérateur (liste dans `sources.py`, fixée avant de regarder les prédictions), un seul par texte préparé. Peu d'expéditeurs y reviennent souvent, avec des messages répétitifs : les intervalles sont donc trop étroits. Le dépôt ne déclare pas de licence, il ne sert qu'à la mesure.
+- Parmi les messages d'opérateur, certains sont des publicités, que d'autres auraient pu étiqueter spam. Côté opérateurs, le modèle n'a appris que des reçus de paiement mobile, pas d'annonces de forfait ou de recharge, et le taux n'a presque pas bougé.
+- Les SMS types ne sont pas des SMS reçus : ce sont les textes que ces logiciels envoient, parfois avec un nom d'exemple. Douze des 48 français viennent d'un même service public, rdv-insertion. Les messages d'une banque française ou d'un transporteur français n'y sont pas, faute de source libre.
+- Les livraisons restent mal reconnues : 11 SMS types anglais sur 14 sont signalés à tort, 5 français sur 11. Écrits à la main, un avis de livraison (« Votre colis arrivera demain entre 9 h et 12 h. Merci de votre confiance. ») obtient encore 0,97, et une confirmation de rendez-vous chez le dentiste passe de 0,96 à 0,03.
 
 Séparation :
 
@@ -128,15 +158,17 @@ Séparation :
 | Arnaques, français (IMC25) | 62 (2017-2021) | 49 (2022-2024) |
 | Spams, anglais (SMS Spam Collection) | 453 | |
 | Légitimes, anglais | 3 589 (SMS Spam Collection) | 4 980 (SAMSum) |
+| Messages de service, anglais ([`messages_service.csv`](messages_service.csv)) | 251 | 24, d'autres logiciels ; 280 (ExAIS_SMS) |
+| Messages de service, français (le même fichier) | 45 | 48, d'autres logiciels |
 | Légitimes, français ([88milSMS](https://hdl.handle.net/11403/comere/cmr-88milsms)) | 7 999 | 4 986, d'autres auteurs |
 
 - **Dates.** Le champ `time` du jeu IMC25 est rempli à 91 %, mais contient surtout des heures ou des dates relatives (« Today 8:03 PM »). Seuls les messages dont la date donne une année servent ici ; les autres ne sont utilisés nulle part.
 - **Quasi-doublons.** Une arnaque de test est retirée si elle partage au moins la moitié de ses suites de 4 caractères (indice de Jaccard ≥ 0,5) avec une arnaque d'entraînement ou une autre arnaque de test. En anglais, 971 messages uniques deviennent 669.
 - **Balises.** IMC25 masque liens, numéros, dates et noms (`<URL>`, `<DATE_TIME>`…), 88milSMS d'autres éléments. Tout ce qu'une balise peut cacher est effacé partout de la même façon : liens, adresses, nombres et mots de temps comme « demain » ou *today*. Le modèle n'utilise donc ni la présence d'un lien ni celle d'un numéro.
-- **Reconnaît-il seulement la source ?** Une copie entraînée sans aucun spam de 2011 doit séparer spams et légitimes de la SMS Spam Collection, qui viennent du même corpus : son AUC est de 0,953, contre environ 0,5 si elle ne reconnaissait que l'origine des messages. Ce contrôle n'existe qu'en anglais. En français, les arnaques et les légitimes viennent de deux corpus différents, et les légitimes datent de 2011.
-- **Réglages.** Le seuil (0,68) est le plus bas qui laisse au plus 1 % de fausses alertes par langue en validation croisée sur l'entraînement. Sous 30 % de mots connus, la réponse est « indéterminé » ; un message dans une troisième langue peut passer au-dessus.
+- **Reconnaît-il seulement la source ?** Une copie entraînée sans aucun spam de 2011 doit séparer spams et légitimes de la SMS Spam Collection, qui viennent du même corpus : son AUC est de 0,954, contre environ 0,5 si elle ne reconnaissait que l'origine des messages. Ce contrôle n'existe qu'en anglais. En français, les arnaques et les légitimes viennent de deux corpus différents, et les légitimes datent de 2011.
+- **Réglages.** Le seuil (0,63) est le plus bas qui laisse au plus 1 % de fausses alertes sur les conversations de chaque langue, en validation croisée sur l'entraînement. Sous 30 % de mots connus, la réponse est « indéterminé » ; un message dans une troisième langue peut passer au-dessus.
 
-La CI réentraîne ce modèle, vérifie que `web/modele-recent.json` (402 ko) en est bien la sortie et rejoue la règle de séparation. P(spam) est la même en JavaScript et en Python à moins de 0,001 près sur plus de 400 messages.
+La CI réentraîne ce modèle, vérifie que `web/modele-recent.json` (407 ko) en est bien la sortie et rejoue la règle de séparation. P(spam) est la même en JavaScript et en Python à moins de 0,001 près sur plus de 400 messages.
 
 ### Correction de décembre 2026
 
@@ -272,6 +304,7 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces commandes, sauf la d
 ├── demo.ipynb            # Démo exécutable (Colab)
 ├── tests/                # Tests pytest
 ├── spam.csv              # SMS Spam Collection
+├── messages_service.csv  # Messages de service, avec leur source et leur licence
 ├── page_demo.png         # Capture de la page de démo
 ├── session_console.png   # Session du mode console
 ├── confusion_matrix.png  # Matrice de confusion

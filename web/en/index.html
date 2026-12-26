@@ -89,19 +89,19 @@
   <section class="mesures" aria-labelledby="titre-mesures">
     <div>
       <h2 id="titre-mesures">What each model catches, and what it wrongly flags</h2>
-      <p>Measured on scams from 2022 to 2024, all newer than the training messages.</p>
-      <p>French is measured on only 49 scams: for the recent model, the 95% confidence interval runs from 56 to 81%.</p>
-      <p>The recent model only learned genuine messages from conversations, so it mistakes an official tone for a scam. Out of 137 real alerts from Nigerian banks, in English, it flags 105. Do not rely on it for a message from your bank.</p>
+      <p>Measured on scams from 2022 to 2024, all newer than the scams it learned from.</p>
+      <p>French is measured on only 49 scams: for the recent model, the 95% confidence interval runs from 60 to 84%.</p>
+      <p>The recent model still often mistakes a service message for a scam. In English, it flags 68 out of 137 real alerts from Nigerian banks, down from 105 before it also learned from 296 sample texts about banking, deliveries or appointments. In French, with no freely licensed real texts to use, it is tested on 48 other sample texts, found in open-source software: it flags 22. Do not rely on it for a message from your bank.</p>
     </div>
     <table>
       <thead>
-        <tr><th scope="col">Language and model</th><th scope="col">Scams caught</th><th scope="col">Conversations wrongly flagged</th><th scope="col">Bank alerts wrongly flagged</th></tr>
+        <tr><th scope="col">Language and model</th><th scope="col">Scams caught</th><th scope="col">Conversations wrongly flagged</th><th scope="col">Service messages wrongly flagged</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row">English, recent</th><td><span class="part" style="--part:77%">77%</span></td><td>0.8%</td><td>77%</td></tr>
+        <tr><th scope="row">English, recent</th><td><span class="part" style="--part:74%">74%</span></td><td>0.8%</td><td>50%</td></tr>
         <tr><th scope="row">English, 2011</th><td><span class="part" style="--part:8%">8%</span></td><td>0.5%</td><td>6%</td></tr>
-        <tr><th scope="row">French, recent</th><td><span class="part" style="--part:69%">69%</span></td><td>0.1%</td><td>not measured</td></tr>
-        <tr><th scope="row">French, 2011</th><td><span class="part" style="--part:4%">4%</span></td><td>0.3%</td><td>not measured</td></tr>
+        <tr><th scope="row">French, recent</th><td><span class="part" style="--part:73%">73%</span></td><td>0.2%</td><td>46%</td></tr>
+        <tr><th scope="row">French, 2011</th><td><span class="part" style="--part:4%">4%</span></td><td>0.3%</td><td>2%</td></tr>
       </tbody>
     </table>
   </section>
@@ -110,7 +110,7 @@
 <footer>
   <p><a href="https://github.com/yanimohellebi26/detecteur-spam">Code and measurements on GitHub</a></p>
   <p><a href="https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb">Notebook of the 2011 model in Colab</a></p>
-  <p>Data: <a href="https://github.com/reportsmishing/Smishing-Dataset-IMC25">Smishing-Dataset-IMC25</a> and <a href="https://hdl.handle.net/11403/comere/cmr-88milsms">88milSMS</a> (CC BY 4.0), <a href="https://archive.ics.uci.edu/dataset/228/sms+spam+collection">SMS Spam Collection</a>, <a href="https://github.com/AbayomiAlli/SMS-Spam-Dataset">ExAIS_SMS</a>.</p>
+  <p>Data: <a href="https://github.com/reportsmishing/Smishing-Dataset-IMC25">Smishing-Dataset-IMC25</a> and <a href="https://hdl.handle.net/11403/comere/cmr-88milsms">88milSMS</a> (CC BY 4.0), <a href="https://archive.ics.uci.edu/dataset/228/sms+spam+collection">SMS Spam Collection</a>, <a href="https://github.com/AbayomiAlli/SMS-Spam-Dataset">ExAIS_SMS</a>, <a href="https://github.com/yanimohellebi26/detecteur-spam/blob/main/messages_service.csv">service messages from open-source software</a>.</p>
 </footer>
 
 <template id="modele-lecteur">

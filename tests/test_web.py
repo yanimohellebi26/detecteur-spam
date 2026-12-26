@@ -85,7 +85,7 @@ def test_les_deux_langues_ont_la_meme_page():
     exemples = [sorted(re.findall(r'data-message="([^"]+)"', page)) for page in (fr, en)]
     assert len(exemples[0]) == 6 and exemples[0] == exemples[1]
     mesures = [re.findall(r"<td>([\d.]+)%", page.replace("&nbsp;", "").replace(",", ".")) for page in (fr, en)]
-    assert len(mesures[0]) == 6 and mesures[0] == mesures[1]
+    assert len(mesures[0]) == 8 and mesures[0] == mesures[1]
 
 
 def test_les_deux_langues_ont_les_memes_phrases():

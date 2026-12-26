@@ -10,6 +10,7 @@ import pytest
 
 from modele_recent import (
     DERNIERE_ANNEE_ENTRAINEMENT,
+    MESSAGES_SERVICE,
     QUASI_DOUBLON,
     SMS_2011,
     SORTIE,
@@ -19,6 +20,7 @@ from modele_recent import (
     cle,
     couverture,
     ecarter_quasi_doublons,
+    lire_messages_service,
     preparer,
     verdicts_recents,
 )
@@ -97,8 +99,22 @@ def test_fausses_alertes_publiees_sur_les_messages_de_service():
     service = charger_service()
     _, verdict = verdicts_recents(*charger_exporte(), service)
     signales = pd.Series(verdict == "spam").groupby(service["source"]).agg(["sum", "size"])
-    assert signales.loc["banque"].tolist() == [105, 137]
-    assert signales.loc["opérateur"].tolist() == [118, 143]
+    assert signales.loc["banque"].tolist() == [68, 137]
+    assert signales.loc["opérateur"].tolist() == [115, 143]
+    assert signales.loc["modèles de SMS, français"].tolist() == [22, 48]
+    assert signales.loc["modèles de SMS, anglais"].tolist() == [12, 24]
+
+
+def test_messages_de_service_sources_et_separation():
+    data = pd.read_csv(MESSAGES_SERVICE)
+    assert set(data["licence"]) <= {"MIT", "Apache-2.0", "BSD-3-Clause", "Unlicense"}
+    assert data["url"].str.startswith("https://github.com/").all()
+    assert not data["message"].str.contains(r"[1-9]|@|https?:").any()  # chiffres remplacés par 0, liens retirés
+    roles = data.groupby(["langue", "projet"])["role"].nunique()
+    assert (roles == 1).all(), "un projet est à la fois dans l'entraînement et dans le contrôle"
+    appris, controle = (lire_messages_service(role)["cle"].tolist() for role in ("entrainement", "controle"))
+    assert (len(appris), len(controle)) == (296, 72)
+    assert len(ecarter_quasi_doublons(controle, appris)) == len(controle)
 
 
 def test_poids_du_fichier():

@@ -89,19 +89,19 @@
   <section class="mesures" aria-labelledby="titre-mesures">
     <div>
       <h2 id="titre-mesures">Ce que chaque modèle repère, et ce qu'il signale à tort</h2>
-      <p>Mesuré sur des arnaques de 2022 à 2024, plus récentes que tous les messages d'entraînement.</p>
-      <p>Le français n'est mesuré que sur 49 arnaques&nbsp;: pour le modèle récent, l'intervalle de confiance à 95&nbsp;% va de 56 à 81&nbsp;%.</p>
-      <p>Le modèle récent n'a appris les messages légitimes que sur des conversations&nbsp;: il prend le ton d'une administration pour celui d'une arnaque. Sur 137 vraies alertes de banques nigérianes, en anglais, il en signale 105. Ne vous fiez pas à lui pour un message de votre banque.</p>
+      <p>Mesuré sur des arnaques de 2022 à 2024, plus récentes que toutes celles de l'entraînement.</p>
+      <p>Le français n'est mesuré que sur 49 arnaques&nbsp;: pour le modèle récent, l'intervalle de confiance à 95&nbsp;% va de 60 à 84&nbsp;%.</p>
+      <p>Le modèle récent prend encore souvent un message de service pour une arnaque. En anglais, il signale 68 vraies alertes de banques nigérianes sur 137, contre 105 avant qu'il n'apprenne aussi sur 296 SMS types de banque, de livraison ou de rendez-vous. En français, faute de vrais SMS libres de droits, il est testé sur 48 autres SMS types, trouvés dans des logiciels libres&nbsp;: il en signale 22. Ne vous fiez pas à lui pour un message de votre banque.</p>
     </div>
     <table>
       <thead>
-        <tr><th scope="col">Langue et modèle</th><th scope="col">Arnaques repérées</th><th scope="col">Conversations signalées à tort</th><th scope="col">Alertes bancaires signalées à tort</th></tr>
+        <tr><th scope="col">Langue et modèle</th><th scope="col">Arnaques repérées</th><th scope="col">Conversations signalées à tort</th><th scope="col">Messages de service signalés à tort</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row">Anglais, récent</th><td><span class="part" style="--part:77%">77&nbsp;%</span></td><td>0,8&nbsp;%</td><td>77&nbsp;%</td></tr>
+        <tr><th scope="row">Anglais, récent</th><td><span class="part" style="--part:74%">74&nbsp;%</span></td><td>0,8&nbsp;%</td><td>50&nbsp;%</td></tr>
         <tr><th scope="row">Anglais, 2011</th><td><span class="part" style="--part:8%">8&nbsp;%</span></td><td>0,5&nbsp;%</td><td>6&nbsp;%</td></tr>
-        <tr><th scope="row">Français, récent</th><td><span class="part" style="--part:69%">69&nbsp;%</span></td><td>0,1&nbsp;%</td><td>non mesuré</td></tr>
-        <tr><th scope="row">Français, 2011</th><td><span class="part" style="--part:4%">4&nbsp;%</span></td><td>0,3&nbsp;%</td><td>non mesuré</td></tr>
+        <tr><th scope="row">Français, récent</th><td><span class="part" style="--part:73%">73&nbsp;%</span></td><td>0,2&nbsp;%</td><td>46&nbsp;%</td></tr>
+        <tr><th scope="row">Français, 2011</th><td><span class="part" style="--part:4%">4&nbsp;%</span></td><td>0,3&nbsp;%</td><td>2&nbsp;%</td></tr>
       </tbody>
     </table>
   </section>
@@ -110,7 +110,7 @@
 <footer>
   <p><a href="https://github.com/yanimohellebi26/detecteur-spam">Code et mesures sur GitHub</a></p>
   <p><a href="https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb">Notebook du modèle de 2011 dans Colab</a></p>
-  <p>Données&nbsp;: <a href="https://github.com/reportsmishing/Smishing-Dataset-IMC25">Smishing-Dataset-IMC25</a> et <a href="https://hdl.handle.net/11403/comere/cmr-88milsms">88milSMS</a> (CC BY 4.0), <a href="https://archive.ics.uci.edu/dataset/228/sms+spam+collection">SMS Spam Collection</a>, <a href="https://github.com/AbayomiAlli/SMS-Spam-Dataset">ExAIS_SMS</a>.</p>
+  <p>Données&nbsp;: <a href="https://github.com/reportsmishing/Smishing-Dataset-IMC25">Smishing-Dataset-IMC25</a> et <a href="https://hdl.handle.net/11403/comere/cmr-88milsms">88milSMS</a> (CC BY 4.0), <a href="https://archive.ics.uci.edu/dataset/228/sms+spam+collection">SMS Spam Collection</a>, <a href="https://github.com/AbayomiAlli/SMS-Spam-Dataset">ExAIS_SMS</a>, <a href="https://github.com/yanimohellebi26/detecteur-spam/blob/main/messages_service.csv">messages de service de logiciels libres</a>.</p>
 </footer>
 
 <template id="modele-lecteur">

@@ -6,7 +6,7 @@ const fr = {
   recent: {
     nom: "Modèle récent",
     origine: "appris sur des arnaques de 2017 à 2021, anglais et français",
-    siSpam: "Prudence\u00a0: il signale aussi 77\u00a0% des vraies alertes bancaires testées.",
+    siSpam: "Prudence\u00a0: il signale aussi la moitié des vraies alertes bancaires testées.",
     siInconnu: "Il ne se prononce pas.",
   },
   2011: {
@@ -38,7 +38,7 @@ const en = {
   recent: {
     nom: "Recent model",
     origine: "trained on scams from 2017 to 2021, English and French",
-    siSpam: "Careful: it also flags 77% of the real bank alerts tested.",
+    siSpam: "Careful: it also flags half of the real bank alerts tested.",
     siInconnu: "It gives no answer.",
   },
   2011: {

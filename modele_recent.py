@@ -4,6 +4,7 @@
     python modele_recent.py                 # entraînement, contrôles, export, comparaison au modèle de 2011
     python modele_recent.py --sans-2011     # sans la comparaison (NLTK n'est alors pas nécessaire)
     python modele_recent.py --verifier      # n'écrit rien, échoue si web/modele-recent.json n'est pas à jour
+    python modele_recent.py --regler        # n'écrit rien, compare les poids des messages de service
 
 Règle de séparation :
 - arnaques : entraînement sur les signalements datés de 2017 à 2021, test sur ceux de 2022 à 2024. Un
@@ -11,7 +12,10 @@ Règle de séparation :
 - quasi-doublons : une arnaque de test est retirée si elle partage au moins la moitié de ses suites de
   4 caractères (indice de Jaccard >= 0,5) avec une arnaque d'entraînement ou une autre arnaque de test ;
 - légitimes : les auteurs de 88milSMS sont soit dans l'entraînement, soit dans le test. SAMSum
-  (CC BY-NC-ND) ne sert qu'au test.
+  (CC BY-NC-ND) ne sert qu'au test ;
+- messages de service (banque, livraison, rendez-vous...) : chaque projet de messages_service.csv est soit
+  dans l'entraînement, soit dans le contrôle, tiré par l'empreinte de son nom. ExAIS_SMS, sans licence, ne
+  sert qu'au contrôle. Aucun réglage ne regarde le contrôle.
 """
 import argparse
 import functools
@@ -35,12 +39,17 @@ from sources import charger_88milsms, charger_exais_service, charger_samsum, cha
 GRAINE = 42
 SORTIE = Path(__file__).resolve().parent / "web" / "modele-recent.json"
 SMS_2011 = Path(__file__).resolve().parent / "spam.csv"
+MESSAGES_SERVICE = Path(__file__).resolve().parent / "messages_service.csv"
 DERNIERE_ANNEE_ENTRAINEMENT = 2021
 QUASI_DOUBLON = 0.5
 LEGITIMES_FR_ENTRAINEMENT = 8000
 MAX_LEGITIMES_TEST = 5000
 FAUSSES_ALERTES_MAX = 0.01  # par langue, en validation croisée sur l'entraînement
 PART_ECARTEE_MAX = 0.02
+# Choisis en validation croisée (--regler) : la part des messages de service dans le poids des légitimes, et le
+# facteur appliqué aux arnaques françaises, 26 fois moins nombreuses que les anglaises
+PART_SERVICE = 0.2
+FACTEUR_ARNAQUES_FR = 4
 SEUILS = np.round(np.arange(0.30, 0.96, 0.01), 2)
 COUVERTURES = np.round(np.arange(0.30, 0.91, 0.05), 2)
 
@@ -131,6 +140,16 @@ def tableau(messages, spam, langue, source, annee=None):
     return data.assign(spam=spam, langue=langue, source=source)
 
 
+def lire_messages_service(role):
+    """Modèles de SMS de service publiés dans des logiciels libres, pour un rôle : entrainement ou controle."""
+    data = pd.read_csv(MESSAGES_SERVICE)
+    data = data[data["role"] == role]
+    data = data.assign(cle=data["message"].map(cle), spam=0, annee=None, source="service")
+    # Les messages d'une même banque sont dans un même dossier du projet : ils restent ensemble dans un pli
+    data["groupe"] = data["projet"] + "/" + data["url"].str.split("/").str[-2]
+    return data[["message", "annee", "cle", "spam", "langue", "source", "groupe"]]
+
+
 def charger_jeux():
     """Entraînement, test (arnaques et légitimes de sources ou d'auteurs différents) et bilan des effectifs."""
     train, test, bilan = [], [], {}
@@ -162,6 +181,7 @@ def charger_jeux():
     samsum = tableau(charger_samsum().dropna(), 0, "anglais", "SAMSum")
     test.append(samsum.sample(min(MAX_LEGITIMES_TEST, len(samsum)), random_state=GRAINE))
 
+    train.append(lire_messages_service("entrainement"))
     train = pd.concat(train).drop_duplicates("cle").reset_index(drop=True)
     test = pd.concat(test).drop_duplicates("cle")
     test = test[~test["cle"].isin(train["cle"])].reset_index(drop=True)
@@ -170,10 +190,14 @@ def charger_jeux():
 
 
 def charger_service():
-    """Vrais messages de banque et d'opérateur, jamais vus à l'entraînement, un seul par texte préparé."""
+    """Messages de service jamais vus à l'entraînement : vrais SMS d'ExAIS, puis modèles de SMS mis de côté."""
     sms = charger_exais_service()
-    return pd.concat([tableau(sms.loc[sms["genre"] == genre, "message"], 0, "anglais", genre)
-                      for genre in ("banque", "opérateur")]).drop_duplicates("cle").reset_index(drop=True)
+    recus = [tableau(sms.loc[sms["genre"] == genre, "message"], 0, "anglais", genre)
+             for genre in ("banque", "opérateur")]
+    modeles = lire_messages_service("controle")
+    modeles["source"] = "modèles de SMS, " + modeles["langue"]
+    return pd.concat([*recus, modeles.sort_values("source", ascending=False, kind="stable")]).drop_duplicates(
+        "cle").reset_index(drop=True)
 
 
 # --- Modèle --------------------------------------------------------------------------------------
@@ -184,14 +208,21 @@ def creer_pipeline():
     ])
 
 
-def poids(data):
-    """Même poids total pour chaque couple langue-étiquette : écrire en français n'est pas un indice."""
-    groupes = data.groupby(["langue", "spam"])["cle"]
-    return (len(data) / groupes.ngroups / groupes.transform("size")).to_numpy()
+def poids(data, part_service=PART_SERVICE, facteur_fr=FACTEUR_ARNAQUES_FR):
+    """Même poids total pour chaque couple langue-étiquette : écrire en français n'est pas un indice.
+
+    Deux corrections : parmi les légitimes de chaque langue, les messages de service comptent pour part_service
+    du total, sans quoi les conversations les noieraient ; les arnaques françaises sont multipliées par facteur_fr.
+    """
+    service = data["source"] == "service"
+    groupes = data.groupby(["langue", "spam", service])["cle"]
+    parts = np.where(data["spam"] == 1, 1, np.where(service, part_service, 1 - part_service))
+    parts = parts * np.where((data["spam"] == 1) & (data["langue"] == "français"), facteur_fr, 1)
+    return (len(data) / 4 * parts / groupes.transform("size")).to_numpy()
 
 
-def ajuster(data):
-    return creer_pipeline().fit(data["cle"], data["spam"], clf__sample_weight=poids(data))
+def ajuster(data, **reglages):
+    return creer_pipeline().fit(data["cle"], data["spam"], clf__sample_weight=poids(data, **reglages))
 
 
 def couverture(textes, vocabulaire):
@@ -199,22 +230,71 @@ def couverture(textes, vocabulaire):
     return np.array([np.mean([m in vocabulaire for m in t.split()]) for t in textes])
 
 
+def valider(train, graine=GRAINE, **reglages):
+    """Probabilité et couverture de chaque message d'entraînement, données par un modèle qui ne l'a pas vu.
+
+    Les messages de service d'un même groupe (une banque, un logiciel) sont toujours dans le même pli.
+    """
+    plis = np.zeros(len(train), dtype=int)
+    strates = train["langue"] + train["spam"].astype(str) + train["source"]
+    decoupe = StratifiedKFold(5, shuffle=True, random_state=graine)
+    for k, (_, b) in enumerate(decoupe.split(train, strates)):
+        plis[b] = k
+    service = (train["source"] == "service").to_numpy()
+    groupes = np.random.RandomState(graine).permutation(sorted(train.loc[service, "groupe"].unique()))
+    plis[service] = train.loc[service, "groupe"].map({g: i % 5 for i, g in enumerate(groupes)})
+
+    proba, connus = np.zeros(len(train)), np.zeros(len(train))
+    for k in range(5):
+        b = plis == k
+        modele = ajuster(train[~b], **reglages)
+        proba[b] = modele.predict_proba(train["cle"][b])[:, 1]
+        connus[b] = couverture(train["cle"][b], modele.named_steps["tfidf"].vocabulary_)
+    return proba, connus
+
+
+def choisir_seuil(train, proba):
+    """Le seuil le plus bas qui laisse au plus 1 % de fausses alertes sur les conversations de chaque langue."""
+    conversations = [masque(train, langue, 0) for langue in ("anglais", "français")]
+    return next(s for s in SEUILS if all((proba[m] >= s).mean() <= FAUSSES_ALERTES_MAX for m in conversations))
+
+
+def masque(train, langue, spam, service=False):
+    return ((train["langue"] == langue) & (train["spam"] == spam)
+            & ((train["source"] == "service") == service)).to_numpy()
+
+
 def choisir_reglages(train):
     """Seuil et couverture minimale, par validation croisée sur l'entraînement.
 
-    Seuil : le plus bas qui laisse au plus 1 % de fausses alertes dans chaque langue. Couverture : la plus
-    haute qui laisse sans réponse au plus 2 % des messages légitimes de chaque langue.
+    Couverture : la plus haute qui laisse sans réponse au plus 2 % des conversations de chaque langue.
     """
-    proba, connus = np.zeros(len(train)), np.zeros(len(train))
-    strates = train["langue"] + train["spam"].astype(str)
-    for a, b in StratifiedKFold(5, shuffle=True, random_state=GRAINE).split(train, strates):
-        modele = ajuster(train.iloc[a])
-        proba[b] = modele.predict_proba(train["cle"].iloc[b])[:, 1]
-        connus[b] = couverture(train["cle"].iloc[b], modele.named_steps["tfidf"].vocabulary_)
-    legitimes = [((train["langue"] == langue) & (train["spam"] == 0)).to_numpy() for langue in ("anglais", "français")]
-    seuil = next(s for s in SEUILS if all((proba[m] >= s).mean() <= FAUSSES_ALERTES_MAX for m in legitimes))
-    limite = max(c for c in COUVERTURES if all((connus[m] < c).mean() <= PART_ECARTEE_MAX for m in legitimes))
-    return float(seuil), float(limite)
+    proba, connus = valider(train)
+    conversations = [masque(train, langue, 0) for langue in ("anglais", "français")]
+    limite = max(c for c in COUVERTURES if all((connus[m] < c).mean() <= PART_ECARTEE_MAX for m in conversations))
+    return float(choisir_seuil(train, proba)), float(limite)
+
+
+def regler(train):
+    """Compare les poids en validation croisée, sur le seul entraînement, en moyenne sur trois découpages.
+
+    Règle : le moins de messages de service signalés à tort, sans perdre plus de 5 points de rappel sur les
+    arnaques d'une langue par rapport à un modèle qui n'a vu aucun message de service.
+    """
+    print("\n| Part des messages de service | Facteur, arnaques françaises | Rappel, anglais | Rappel, français "
+          "| Service signalé à tort, anglais | Service signalé à tort, français |")
+    print("|---|---|---|---|---|---|")
+    arnaques = (train["source"] == "IMC25").to_numpy()
+    langues = ("anglais", "français")
+    colonnes = [masque(train, langue, 1) & arnaques for langue in langues]
+    colonnes += [masque(train, langue, 0, service=True) for langue in langues]
+    for part, facteur in [(0, 1)] + [(p, f) for p in (0.1, 0.2, 0.3) for f in (1, 2, 4)]:
+        taux = []
+        for graine in (GRAINE, 1, 2):
+            proba, _ = valider(train, graine, part_service=max(part, 1e-9), facteur_fr=facteur)
+            seuil = choisir_seuil(train, proba)
+            taux.append([(proba[m] >= seuil).mean() for m in colonnes])
+        print(f"| {part} | {facteur} | " + " | ".join(map(fr, np.mean(taux, axis=0))) + " |")
 
 
 def exporter(modele, seuil, limite):
@@ -285,7 +365,7 @@ def comparer(test, resultats):
 
 
 def comparer_service(service, resultats):
-    print("\n| Vrais messages de service, anglais | Modèle | Évalués | Signalés à tort | Indéterminés |")
+    print("\n| Messages de service | Modèle | Évalués | Signalés à tort | Indéterminés |")
     print("|---|---|---|---|---|")
     for genre in service["source"].unique():
         ici = (service["source"] == genre).to_numpy()
@@ -309,6 +389,7 @@ def main():
     parser = argparse.ArgumentParser(description="Second modèle, anglais et français")
     parser.add_argument("--sans-2011", action="store_true", help="ne compare pas au modèle de 2011")
     parser.add_argument("--verifier", action="store_true", help="n'écrit pas le modèle, vérifie qu'il est à jour")
+    parser.add_argument("--regler", action="store_true", help="compare les poids des messages de service")
     args = parser.parse_args()
 
     train, test, sms_test, bilan = charger_jeux()
@@ -317,6 +398,9 @@ def main():
     for langue, b in bilan.items():
         print(f"{langue} : {b['dates_train']} arnaques de 2017-2021, {b['train']} uniques ; {b['dates_test']} de "
               f"2022-2024, {b['uniques_test']} uniques, {b['test']} sans quasi-doublon")
+
+    if args.regler:
+        return regler(train)
 
     seuil, limite = choisir_reglages(train)
     modele = ajuster(train)
