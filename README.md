@@ -4,7 +4,7 @@
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![Ouvrir dans Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yanimohellebi26/detecteur-spam/blob/main/demo.ipynb)
 
-> **In English.** Is this text message spam? Two models written with scikit-learn read it in the browser and show which words weigh on the answer. On 1,012 held-out messages from the 2011 SMS Spam Collection, the first model reaches an F1 score of 0.864 on spam. An earlier version of this README announced 0.939: test messages had leaked into training, and the error is explained below. The second model learned from recent scams in English and French, but it also flags 77% of the real bank alerts it was tested on. [Paste a message](https://detecteur-spam.vercel.app).
+> **In English.** Is this text message spam? Two models written with scikit-learn read it in the browser and show which words weigh on the answer. On 1,012 held-out messages from the 2011 SMS Spam Collection, the first model reaches an F1 score of 0.864 on spam. An earlier version of this README announced 0.939: test messages had leaked into training, and the error is explained below. The second model learned from recent scams in English and French, but it also flags 77% of the real bank alerts it was tested on. [Paste a message](https://detecteur-spam.vercel.app/en/).
 
 **Démo :** <https://detecteur-spam.vercel.app>
 
