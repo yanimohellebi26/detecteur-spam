@@ -9,6 +9,8 @@ Fichiers placés dans donnees_externes/ (ignoré par git) :
   Le NUS SMS Corpus est écarté : la SMS Spam Collection en vient ;
 - messages de service en anglais : ExAIS_SMS (Onashoga et al., 2015), SMS reçus par 20 personnes au Nigeria. Le
   dépôt ne déclare pas de licence : le jeu ne sert qu'à l'évaluation et n'est ni redistribué ni appris.
+
+Les messages de service appris sont, eux, versionnés dans messages_service.csv, avec leur licence et leur adresse.
 """
 import urllib.request
 import xml.etree.ElementTree as ET
